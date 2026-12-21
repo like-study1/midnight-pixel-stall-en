@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="screen-orientation" content="portrait">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Midnight Pixel Stall">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#101528">
+<meta name="description" content="Midnight Pixel Stall (v2.6) — A zero-dependency pixel-art late-night street food simulation HTML5 game. Cook across 4 cuisines, hire 8 staff members, trigger Fever Mode, and play instantly in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://like-study1.github.io/midnight-pixel-stall-en/">
+<meta property="og:title" content="Midnight Pixel Stall — Pixel-Art Street Food Sim (HTML5)">
+<meta property="og:description" content="Grill skewers, pour chilled draft beer, expand your night-market stall, hire staff, and trigger Fever Mode — playable right in your browser.">
+<meta property="og:image" content="https://like-study1.github.io/midnight-pixel-stall-en/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Midnight Pixel Stall — Pixel-Art Street Food Sim (HTML5)">
+<meta name="twitter:description" content="Zero-dependency pixel-art late-night street food simulation HTML5 game playable directly on GitHub Pages.">
+<meta name="twitter:image" content="https://like-study1.github.io/midnight-pixel-stall-en/cover.png">
+<title>Midnight Pixel Stall</title>
+<link rel="icon" type="image/png" href="./assets/sprites/app-icon.png">
+<link rel="apple-touch-icon" href="./assets/sprites/app-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+  @font-face {
+    font-family: "GameFont";
+    src: url("./fonts/NotoSansSC-Subset.ttf") format("truetype");
+    font-display: swap;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #101528;
+    overflow: hidden;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+</style>
+</head>
+<body>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
