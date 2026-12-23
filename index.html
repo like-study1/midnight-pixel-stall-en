@@ -1,57 +1,440 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="screen-orientation" content="portrait">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Midnight Pixel Stall">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#101528">
-<meta name="description" content="Midnight Pixel Stall (v2.6) — A zero-dependency pixel-art late-night street food simulation HTML5 game. Cook across 4 cuisines, hire 8 staff members, trigger Fever Mode, and play instantly in your browser.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://like-study1.github.io/midnight-pixel-stall-en/">
-<meta property="og:title" content="Midnight Pixel Stall — Pixel-Art Street Food Sim (HTML5)">
-<meta property="og:description" content="Grill skewers, pour chilled draft beer, expand your night-market stall, hire staff, and trigger Fever Mode — playable right in your browser.">
-<meta property="og:image" content="https://like-study1.github.io/midnight-pixel-stall-en/cover.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Midnight Pixel Stall — Pixel-Art Street Food Sim (HTML5)">
-<meta name="twitter:description" content="Zero-dependency pixel-art late-night street food simulation HTML5 game playable directly on GitHub Pages.">
-<meta name="twitter:image" content="https://like-study1.github.io/midnight-pixel-stall-en/cover.png">
-<title>Midnight Pixel Stall</title>
-<link rel="icon" type="image/png" href="./assets/sprites/app-icon.png">
-<link rel="apple-touch-icon" href="./assets/sprites/app-icon.png">
-<link rel="manifest" href="./manifest.webmanifest">
-<style>
-  @font-face {
-    font-family: "GameFont";
-    src: url("./fonts/NotoSansSC-Subset.ttf") format("truetype");
-    font-display: swap;
-  }
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
-    background: #101528;
-    overflow: hidden;
-    touch-action: none;
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    cursor: pointer;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Midnight Pixel Stall">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1c1018">
+  <meta name="description" content="Midnight Pixel Stall v4.0 Definitive Edition — A 100% offline, zero-dependency pixel-art late-night street food sim with 4 animated districts, dynamic weather, drag/hold/swipe & keyboard controls, Dish Lab, 4 story exams, daily challenge, and cross-device save transfer. (In-game UI is in Simplified Chinese.)">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://like-study1.github.io/midnight-pixel-stall-en/">
+  <meta property="og:title" content="Midnight Pixel Stall v4.0 — Definitive Edition">
+  <meta property="og:description" content="4 animated night-market districts, 5 cuisines & 20+ dishes, Dish Lab, 8 staff members, dynamic audio mixing, and offline PWA support — playable right in your browser.">
+  <meta property="og:image" content="https://like-study1.github.io/midnight-pixel-stall-en/cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Midnight Pixel Stall v4.0 — Definitive Edition">
+  <meta name="twitter:description" content="100% offline pixel-art late-night street food simulation game playable directly on GitHub Pages.">
+  <meta name="twitter:image" content="https://like-study1.github.io/midnight-pixel-stall-en/cover.png">
+  <title>Midnight Pixel Stall · v4.0 Definitive Edition</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./assets/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
 </head>
-<body>
-<script type="module" src="./app.js"></script>
+<body data-district="harbor" data-fever="false">
+  <div id="shell-app" class="shell-app">
+    <!-- 手机端顶部极简工具条（占位在画布正上方，不遮挡游戏画面） -->
+    <header id="mobile-topbar" class="mobile-topbar" aria-label="快捷工具栏">
+      <button id="m-btn-rename" class="m-pill m-pill-shop" type="button" title="修改店名与掌柜名">
+        <svg class="px-ico" viewBox="0 0 12 12" aria-hidden="true"><path fill="#ffbe55" d="M4 1h4v1H4zM3 2h6v1H3zM2 3h8v5H2zM3 8h6v1H3zM5 9h2v2H5z"/><path fill="#fff0b8" d="M4 4h4v3H4z"/></svg>
+        <span id="m-shop-name" class="m-shop-name">海港·排档</span>
+      </button>
+      <div class="m-topbar-actions">
+        <button id="m-btn-daily" class="m-pill" type="button" title="每日挑战">挑战</button>
+        <button id="m-btn-saves" class="m-pill" type="button" title="管理与备份存档">存档</button>
+        <button id="m-btn-poster" class="m-pill m-pill-gold" type="button" title="保存排档纪念图">纪念图</button>
+        <button id="m-btn-hub" class="m-pill" type="button" title="游戏设置">设置</button>
+      </div>
+    </header>
+
+    <!-- 全屏游玩模式退出浮标 -->
+    <button id="btn-exit-focus" class="floating-exit-focus" type="button" hidden>
+      <svg class="px-ico" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M1 2h4v2H3v2H1V2zm6 0h4v4H9V4H7V2zM1 6h2v2h2v2H1V6zm8 2V6h2v4H7V8h2z"/></svg>
+      <span>退出全屏</span>
+    </button>
+
+    <!-- 左翼：我的排档与存档（PC / 宽屏平板显示） -->
+    <aside id="wing-left" class="wing wing-left" aria-label="排档总览">
+      <div class="brand-crest">
+        <div class="brand-crest-top">
+          <svg class="px-ico px-ico-lg" viewBox="0 0 14 14" aria-hidden="true">
+            <path fill="#ffd659" d="M5 1h4v1H5zM4 2h6v1H4zM5 11h4v1H5zM6 12h2v1H6z"/>
+            <path fill="#ff8a30" d="M3 3h8v7H3z"/>
+            <path fill="#fff0b8" d="M5 4h4v5H5z"/>
+            <path fill="#1c1018" d="M2 3h1v7H2zM11 3h1v7h-1z"/>
+          </svg>
+          <div>
+            <h1 class="brand-title">深夜像素排档</h1>
+            <div class="brand-sub">终极版 v4.0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 卡片1：我的排档 -->
+      <section class="px-card card-signboard">
+        <div class="card-head">
+          <span class="card-tag">排档招牌</span>
+          <span id="ui-slot-pill" class="badge badge-amber">存档 1</span>
+        </div>
+        <div id="signboard-plaque" class="signboard-plaque">
+          <div id="ui-shop-name" class="signboard-name">海港·排档</div>
+          <div class="signboard-meta">
+            <span>掌柜：<strong id="ui-chef-name">深夜掌柜</strong></span>
+            <span class="meta-dot">·</span>
+            <span id="ui-shop-tier">街边小排档</span>
+          </div>
+        </div>
+        <div class="stat-strip">
+          <div class="stat-cell">
+            <span class="stat-k">营业天数</span>
+            <strong id="ui-stat-day" class="stat-v text-cream">第 1 天</strong>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-k">当前资金</span>
+            <strong id="ui-stat-coins" class="stat-v text-gold">¥0</strong>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-k">口碑星级</span>
+            <strong id="ui-stat-stars" class="stat-v text-amber">★1</strong>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-open-rename" class="px-btn px-btn-gold" type="button">
+            <svg class="px-ico" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M8 1h2v2H9v1H7V2h1V1zM6 3h2v2H7v1H5v1H4v1H2v-2h1V5h1V4h2V3zM1 9h10v2H1V9z"/></svg>
+            <span>改店名</span>
+          </button>
+          <button id="btn-dice-plaque" class="px-btn px-btn-wood" type="button" title="一键随机换一个好听的排档店名">
+            <svg class="px-ico" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 3h5V1l3 3-3 3V5H2V3zm8 6H5v2L2 8l3-3v2h5v2z"/></svg>
+            <span>随机店名</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 卡片2：模式切换 -->
+      <section class="px-card card-modes">
+        <div class="card-head">
+          <span class="card-tag">模式切换</span>
+          <span id="ui-mode-badge" class="badge badge-mint">剧情创业中</span>
+        </div>
+        <div class="mode-list">
+          <button id="btn-mode-story" class="mode-btn is-active" type="button">
+            <div class="mode-btn-left">
+              <span class="mode-title">剧情创业 · 12天与无尽</span>
+              <span class="mode-desc">四幕美食大考 · 研发私房菜 · 四城开分店</span>
+            </div>
+            <span class="mode-arrow">▶</span>
+          </button>
+          <button id="btn-mode-daily" class="mode-btn" type="button">
+            <div class="mode-btn-left">
+              <span class="mode-title">每日挑战</span>
+              <span id="ui-daily-sub" class="mode-desc">全员同局 90 秒 · 今日最高 ¥0</span>
+            </div>
+            <span id="ui-daily-date" class="badge badge-cyan">今日</span>
+          </button>
+          <button id="btn-mode-poster" class="mode-btn mode-btn-poster" type="button">
+            <div class="mode-btn-left">
+              <span class="mode-title">排档纪念图</span>
+              <span class="mode-desc">生成你的专属排档纪念照</span>
+            </div>
+            <span class="mode-arrow">★</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 卡片3：存档 -->
+      <section class="px-card card-saves">
+        <div class="card-head">
+          <span class="card-tag">存档</span>
+          <span class="badge badge-muted">自动保存</span>
+        </div>
+        <div id="ui-slot-list" class="slot-mini-list" role="list">
+          <!-- 动态填充存档 1 / 2 / 3 -->
+        </div>
+        <button id="btn-open-saves" class="px-btn px-btn-cyan px-btn-full" type="button">
+          <svg class="px-ico" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M1 1h8l2 2v8H1V1zm2 1v3h5V2H3zm0 5v3h6V7H3z"/></svg>
+          <span>换设备转移 / 备份存档</span>
+        </button>
+      </section>
+    </aside>
+
+    <!-- 中央主舞台：游戏画面 -->
+    <main id="stage-cabinet" class="stage-cabinet" aria-label="游戏主画面">
+      <div id="cabinet-marquee" class="cabinet-marquee">
+        <div class="marquee-left">
+          <span class="rivet"></span>
+          <span id="marquee-status" class="marquee-text">海港老巷 · 19:00 黄昏暮色</span>
+        </div>
+        <div class="marquee-right">
+          <button id="btn-quick-mute" class="marquee-btn" type="button" title="开关声音">
+            <svg class="px-ico" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 4h2l3-2v8L4 8H2V4zm6 1h1v2H8V5zm2-2h1v6h-1V3z"/></svg>
+            <span id="marquee-mute-label">有声</span>
+          </button>
+          <button id="btn-toggle-focus" class="marquee-btn marquee-btn-gold" type="button" title="收起两侧面板专心游玩">
+            <svg class="px-ico" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M1 1h4v2H3v2H1V1zm6 0h4v4H9V3H7V1zM1 7h2v2h2v2H1V7zm8 2V7h2v4H7V9h2z"/></svg>
+            <span>全屏游玩</span>
+          </button>
+          <span class="rivet"></span>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <canvas id="game-canvas" aria-label="深夜像素排档游戏画布"></canvas>
+        <div id="toast-bar" class="toast-bar" role="status" aria-live="polite" hidden></div>
+      </div>
+    </main>
+
+    <!-- 右翼：今日营业动态与设置（PC / 宽屏平板显示） -->
+    <aside id="wing-right" class="wing wing-right" aria-label="营业动态与设置">
+      <!-- 卡片1：今日营业动态 -->
+      <section class="px-card card-telegraph">
+        <div class="card-head">
+          <span class="card-tag">今日营业动态</span>
+          <span id="ui-weather-pill" class="badge badge-cyan">海风萤火</span>
+        </div>
+        <div class="telegraph-grid">
+          <div class="tele-chip">
+            <span class="tele-k">当前分店</span>
+            <strong id="ui-district-name" class="tele-v">海港老巷</strong>
+          </div>
+          <div class="tele-chip">
+            <span class="tele-k">夜色时刻</span>
+            <strong id="ui-night-clock" class="tele-v text-gold">19:00 黄昏暮色</strong>
+          </div>
+        </div>
+        <div id="ui-buff-banner" class="buff-banner">
+          <span class="buff-dot"></span>
+          <span id="ui-buff-text">今日加成：午夜进货待开箱</span>
+        </div>
+        <ul id="ui-telegraph-log" class="telegraph-log" aria-label="近期营业记录">
+          <li class="log-item"><span class="log-time">19:00</span><span>排档炭火已生起，准备迎客！</span></li>
+        </ul>
+      </section>
+
+      <!-- 卡片2：声音设置 -->
+      <section class="px-card card-mixer">
+        <div class="card-head">
+          <span class="card-tag">声音设置</span>
+          <div class="head-actions">
+            <button id="btn-lowpower" class="mini-toggle" type="button" title="切换流畅画质或省电模式">流畅画质</button>
+            <button id="btn-mute-mixer" class="mini-toggle is-on" type="button">静音:关</button>
+          </div>
+        </div>
+        <div class="mixer-rows">
+          <label class="mixer-row">
+            <span class="mixer-lbl">总音量</span>
+            <input id="vol-master" class="px-range" type="range" min="0" max="100" value="85">
+            <span id="vol-master-val" class="mixer-val">85%</span>
+          </label>
+          <label class="mixer-row">
+            <span class="mixer-lbl">背景音乐</span>
+            <input id="vol-bgm" class="px-range" type="range" min="0" max="100" value="50">
+            <span id="vol-bgm-val" class="mixer-val">50%</span>
+          </label>
+          <label class="mixer-row">
+            <span class="mixer-lbl">游戏音效</span>
+            <input id="vol-sfx" class="px-range" type="range" min="0" max="100" value="85">
+            <span id="vol-sfx-val" class="mixer-val">85%</span>
+          </label>
+          <label class="mixer-row">
+            <span class="mixer-lbl">环境声</span>
+            <input id="vol-ambient" class="px-range" type="range" min="0" max="100" value="38">
+            <span id="vol-ambient-val" class="mixer-val">38%</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- 卡片3：今日任务与成就 -->
+      <section class="px-card card-progress">
+        <div class="card-head">
+          <span class="card-tag">今日任务与成就</span>
+          <span id="ui-combo-pill" class="badge badge-muted">连击 ×0</span>
+        </div>
+        <div class="quest-box">
+          <div class="quest-top">
+            <span id="ui-quest-title" class="quest-title">今日任务：迎客上餐中</span>
+            <span id="ui-quest-ratio" class="quest-ratio">0/0</span>
+          </div>
+          <div class="px-progress"><div id="ui-quest-bar" class="px-progress-fill" style="width: 0%"></div></div>
+        </div>
+        <div class="mini-metrics">
+          <div class="mini-metric"><span>成就</span><strong id="ui-ach-count">0/16</strong></div>
+          <div class="mini-metric"><span>食客</span><strong id="ui-dex-count">0/30</strong></div>
+          <div class="mini-metric"><span>私房菜</span><strong id="ui-lab-count">0/6</strong></div>
+        </div>
+      </section>
+
+      <!-- 卡片4：键盘操作与纪念图 -->
+      <section class="px-card card-hotkeys">
+        <div class="card-head">
+          <span class="card-tag">键盘操作</span>
+          <label class="switch-inline" title="在游戏按钮角落显示对应键盘字母">
+            <input id="chk-key-hints" type="checkbox" checked>
+            <span>显示按键提示</span>
+          </label>
+        </div>
+        <div class="keycap-grid">
+          <div class="keycap-item"><kbd>1-3</kbd><span>饮品</span></div>
+          <div class="keycap-item"><kbd>Q-Y</kbd><span>热菜</span></div>
+          <div class="keycap-item"><kbd>A-F</kbd><span>灶台</span></div>
+          <div class="keycap-item"><kbd>Z/X/C</kbd><span>补料</span></div>
+          <div class="keycap-item"><kbd>Space</kbd><span>大招/停倒</span></div>
+          <div class="keycap-item"><kbd>G / P</kbd><span>门口/暂停</span></div>
+        </div>
+        <button id="btn-download-poster" class="px-btn px-btn-gold px-btn-full" type="button">
+          <svg class="px-ico" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M4 2h4l1 1h2v7H1V3h2l1-1zm2 2a2 2 0 100 4 2 2 0 000-4z"/></svg>
+          <span>保存排档纪念图</span>
+        </button>
+      </section>
+    </aside>
+  </div>
+
+  <!-- 弹窗 1：修改店名 / 私房菜命名 -->
+  <div id="modal-text-input" class="px-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="text-modal-title" hidden>
+    <div class="px-modal">
+      <div class="modal-head">
+        <h2 id="text-modal-title" class="modal-title">修改店名与掌柜名</h2>
+        <button class="modal-close" type="button" data-close-modal="modal-text-input" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="text-modal-desc" class="modal-desc">自由输入你喜欢的名字；店名留空会自动使用经典招牌。</p>
+        <div class="form-field">
+          <label id="text-input-label-1" for="text-input-primary">排档店名（最多 12 字）</label>
+          <div class="input-with-btn">
+            <input id="text-input-primary" class="px-input" type="text" maxlength="12" autocomplete="off" placeholder="例如：阿强深夜烤串">
+            <button id="btn-modal-dice" class="px-btn px-btn-wood" type="button">随机店名</button>
+          </div>
+        </div>
+        <div id="text-field-secondary" class="form-field">
+          <label id="text-input-label-2" for="text-input-secondary">掌柜名字（最多 10 字）</label>
+          <input id="text-input-secondary" class="px-input" type="text" maxlength="10" autocomplete="off" placeholder="例如：海港大厨">
+        </div>
+        <div id="text-modal-error" class="modal-error" hidden></div>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-text-clear" class="px-btn px-btn-wood" type="button">恢复默认</button>
+        <div class="foot-right">
+          <button class="px-btn px-btn-wood" type="button" data-close-modal="modal-text-input">取消</button>
+          <button id="btn-text-confirm" class="px-btn px-btn-gold" type="button">确认保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 2：存档管理与换设备转移 -->
+  <div id="modal-saves" class="px-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="saves-modal-title" hidden>
+    <div class="px-modal px-modal-wide">
+      <div class="modal-head">
+        <h2 id="saves-modal-title" class="modal-title">存档管理与换设备转移</h2>
+        <button class="modal-close" type="button" data-close-modal="modal-saves" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="saves-modal-slots" class="saves-modal-slots">
+          <!-- 动态渲染存档 1 / 2 / 3 -->
+        </div>
+        <div class="transfer-box">
+          <div class="transfer-head">
+            <span class="card-tag">备份与恢复存档</span>
+            <div class="transfer-target">
+              <label for="import-target-slot">恢复到：</label>
+              <select id="import-target-slot" class="px-select">
+                <option value="1">存档 1</option>
+                <option value="2">存档 2</option>
+                <option value="3">存档 3</option>
+              </select>
+            </div>
+          </div>
+          <textarea id="save-code-box" class="px-textarea" rows="3" spellcheck="false" placeholder="点上方「生成存档码」可得到一串文字，发给新手机或电脑后粘贴到这里就能恢复进度"></textarea>
+          <div class="transfer-actions">
+            <button id="btn-copy-code" class="px-btn px-btn-wood" type="button">复制存档码</button>
+            <button id="btn-import-code" class="px-btn px-btn-cyan" type="button">粘贴存档码恢复</button>
+            <button id="btn-import-file" class="px-btn px-btn-wood" type="button">从本地文件读取</button>
+          </div>
+          <input id="file-import-save" type="file" accept=".txt,.json,application/json,text/plain" hidden>
+          <div id="save-code-msg" class="transfer-msg" hidden></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="foot-hint">自动保存进度，换设备也不怕丢</span>
+        <button class="px-btn px-btn-gold" type="button" data-close-modal="modal-saves">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 3：手机端设置弹窗 -->
+  <div id="modal-mobile-hub" class="px-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="hub-modal-title" hidden>
+    <div class="px-modal">
+      <div class="modal-head">
+        <h2 id="hub-modal-title" class="modal-title">设置</h2>
+        <button class="modal-close" type="button" data-close-modal="modal-mobile-hub" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="hub-section">
+          <div class="card-head">
+            <span class="card-tag">声音设置</span>
+            <button id="m-btn-mute" class="mini-toggle is-on" type="button">静音:关</button>
+          </div>
+          <div class="mixer-rows">
+            <label class="mixer-row">
+              <span class="mixer-lbl">总音量</span>
+              <input id="m-vol-master" class="px-range" type="range" min="0" max="100" value="85">
+              <span id="m-vol-master-val" class="mixer-val">85%</span>
+            </label>
+            <label class="mixer-row">
+              <span class="mixer-lbl">背景音乐</span>
+              <input id="m-vol-bgm" class="px-range" type="range" min="0" max="100" value="50">
+              <span id="m-vol-bgm-val" class="mixer-val">50%</span>
+            </label>
+            <label class="mixer-row">
+              <span class="mixer-lbl">游戏音效</span>
+              <input id="m-vol-sfx" class="px-range" type="range" min="0" max="100" value="85">
+              <span id="m-vol-sfx-val" class="mixer-val">85%</span>
+            </label>
+            <label class="mixer-row">
+              <span class="mixer-lbl">环境声</span>
+              <input id="m-vol-ambient" class="px-range" type="range" min="0" max="100" value="38">
+              <span id="m-vol-ambient-val" class="mixer-val">38%</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="hub-section">
+          <div class="card-head">
+            <span class="card-tag">画质与常用功能</span>
+            <span id="m-hub-district" class="badge badge-cyan">海港老巷</span>
+          </div>
+          <div id="m-hub-status" class="hub-status-line">19:00 黄昏暮色 · 海风萤火 · 每日挑战最高 ¥0</div>
+          <div class="hub-grid">
+            <button id="m-hub-rename" class="px-btn px-btn-gold" type="button">改店名</button>
+            <button id="m-hub-dice" class="px-btn px-btn-wood" type="button">随机店名</button>
+            <button id="m-hub-saves" class="px-btn px-btn-cyan" type="button">管理存档</button>
+            <button id="m-hub-daily" class="px-btn px-btn-wood" type="button">每日挑战</button>
+            <button id="m-hub-poster" class="px-btn px-btn-gold" type="button">排档纪念图</button>
+            <button id="m-hub-lowpower" class="px-btn px-btn-wood" type="button">流畅画质</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="foot-hint">支持拖动上菜 · 按住倒酒 · 滑动擦桌</span>
+        <button class="px-btn px-btn-gold" type="button" data-close-modal="modal-mobile-hub">返回游戏</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 4：排档纪念图预览与保存 -->
+  <div id="modal-poster" class="px-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="poster-modal-title" hidden>
+    <div class="px-modal px-modal-poster">
+      <div class="modal-head">
+        <h2 id="poster-modal-title" class="modal-title">排档纪念图</h2>
+        <button class="modal-close" type="button" data-close-modal="modal-poster" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body poster-modal-body">
+        <div class="poster-preview-wrap">
+          <canvas id="poster-preview-canvas" width="1080" height="1920"></canvas>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="foot-hint">高清无水印 · 记录你的专属排档</span>
+        <div class="foot-right">
+          <button id="btn-poster-refresh" class="px-btn px-btn-wood" type="button">刷新画面</button>
+          <button id="btn-poster-save" class="px-btn px-btn-gold" type="button">保存纪念图</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

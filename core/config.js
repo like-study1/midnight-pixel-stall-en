@@ -1,7 +1,295 @@
-// 深夜像素排档 2.5 — 统一核心配置（零平台耦合，纯 ESM）
-// 供抖音小站（Feed / Detail）与抖音兴趣卡（卡面 / 落地页）唯一共享
+// 深夜像素排档：终极版 v4.0 — 统一核心配置（零平台耦合，纯 ESM）
+// 全平台跨端独立旗舰版核心配置
+
+import {
+  MAX_DRINK_LEVEL,
+  EQUIPPED_DRINK_SLOTS,
+  DEFAULT_UNLOCKED_DRINKS,
+  DEFAULT_EQUIPPED_DRINKS,
+  DRINKS_V4,
+  DRINK_V4_MAP,
+  getDrinkEffectivePrice,
+  MAX_CUSTOM_DISHES,
+  LAB_CRAFT_COST,
+  LAB_BASES,
+  LAB_SAUCES,
+  LAB_TOPPINGS,
+  LAB_BASE_MAP,
+  LAB_SAUCE_MAP,
+  LAB_TOPPING_MAP,
+  generateCoolLabName,
+  evaluateLabRecipe,
+  buildCustomDishDef,
+  sanitizeCustomText,
+  BOSS_EXAMS,
+  BOSS_BY_DAY,
+  getBossExamForDay,
+  DAILY_CHALLENGE_CONFIG,
+  hashDateKey,
+  getTodayDateKey,
+  getDailyChallengeSpec,
+  getDailyRank,
+  WEATHER_BY_DISTRICT,
+  KEY_HINTS_MAP,
+  CORE_UI_TEXT_SAMPLES_V4,
+} from './v4-data.js';
+
+export {
+  MAX_DRINK_LEVEL,
+  EQUIPPED_DRINK_SLOTS,
+  DEFAULT_UNLOCKED_DRINKS,
+  DEFAULT_EQUIPPED_DRINKS,
+  DRINKS_V4,
+  DRINK_V4_MAP,
+  getDrinkEffectivePrice,
+  MAX_CUSTOM_DISHES,
+  LAB_CRAFT_COST,
+  LAB_BASES,
+  LAB_SAUCES,
+  LAB_TOPPINGS,
+  LAB_BASE_MAP,
+  LAB_SAUCE_MAP,
+  LAB_TOPPING_MAP,
+  generateCoolLabName,
+  evaluateLabRecipe,
+  buildCustomDishDef,
+  sanitizeCustomText,
+  BOSS_EXAMS,
+  BOSS_BY_DAY,
+  getBossExamForDay,
+  DAILY_CHALLENGE_CONFIG,
+  hashDateKey,
+  getTodayDateKey,
+  getDailyChallengeSpec,
+  getDailyRank,
+  WEATHER_BY_DISTRICT,
+  KEY_HINTS_MAP,
+  CORE_UI_TEXT_SAMPLES_V4,
+};
+
+import {
+  WOK_FLIP_CONFIG,
+  ODEN_POT_CONFIG,
+  SOUL_SEASONING_CONFIG,
+  CHAIN_ORDER_CONFIG,
+  DOORWAY_ACTION_CONFIG,
+  RUSH_EVENT_CONFIG,
+  SOURCING_MIN_DAY,
+  SOURCING_REFRESH_COSTS,
+  SOURCING_CRATES,
+  SOURCING_CRATE_MAP,
+  SOURCING_BUFFS,
+  SOURCING_BUFF_MAP,
+  MAX_GOLD_STARS,
+  GOLD_STAR_COSTS,
+  getGoldStarPriceMult,
+  HIDDEN_PRIVATE_DISHES,
+  BOND_THRESHOLDS,
+  BOND_TITLES,
+  DAILY_FEED_LIMIT,
+  FEED_EXP_GAIN,
+  getBondLevel,
+  getBondFeedCost,
+  PET_VIP_IDS,
+  CUSTOMER_JOURNAL_STORIES,
+  DECOR_SLOTS,
+  DECOR_ITEMS,
+  DECOR_ITEM_MAP,
+  DEFAULT_DECOR_OWNED,
+  DEFAULT_DECOR_EQUIPPED,
+  PLAQUE_PREFIXES,
+  PLAQUE_SUFFIXES,
+  formatPlaqueName,
+  computeDecorBonuses,
+  computeReputationStars,
+  MAX_STATIONED_PER_BRANCH,
+  DISTRICTS,
+  DISTRICT_MAP,
+  getMaxSignatureSlots,
+  computeSingleStaffBranchDividend,
+  LEADERBOARD_TABS,
+  PRESET_AVATAR_IDS,
+} from './v3-data.js';
+
+export {
+  WOK_FLIP_CONFIG,
+  ODEN_POT_CONFIG,
+  SOUL_SEASONING_CONFIG,
+  CHAIN_ORDER_CONFIG,
+  DOORWAY_ACTION_CONFIG,
+  RUSH_EVENT_CONFIG,
+  SOURCING_MIN_DAY,
+  SOURCING_REFRESH_COSTS,
+  SOURCING_CRATES,
+  SOURCING_CRATE_MAP,
+  SOURCING_BUFFS,
+  SOURCING_BUFF_MAP,
+  MAX_GOLD_STARS,
+  GOLD_STAR_COSTS,
+  getGoldStarPriceMult,
+  HIDDEN_PRIVATE_DISHES,
+  BOND_THRESHOLDS,
+  BOND_TITLES,
+  DAILY_FEED_LIMIT,
+  FEED_EXP_GAIN,
+  getBondLevel,
+  getBondFeedCost,
+  PET_VIP_IDS,
+  CUSTOMER_JOURNAL_STORIES,
+  DECOR_SLOTS,
+  DECOR_ITEMS,
+  DECOR_ITEM_MAP,
+  DEFAULT_DECOR_OWNED,
+  DEFAULT_DECOR_EQUIPPED,
+  PLAQUE_PREFIXES,
+  PLAQUE_SUFFIXES,
+  formatPlaqueName,
+  computeDecorBonuses,
+  computeReputationStars,
+  MAX_STATIONED_PER_BRANCH,
+  DISTRICTS,
+  DISTRICT_MAP,
+  getMaxSignatureSlots,
+  computeSingleStaffBranchDividend,
+  LEADERBOARD_TABS,
+  PRESET_AVATAR_IDS,
+};
 
 export const GAME_TITLE = '深夜像素排档';
+export const APP_VERSION = '4.0.0';
+
+// 终极版高爽感瞬态特效上限（零 GC 复用池，180 槽稳 60fps）与定期轻量存档间隔
+export const MAX_PARTICLES = 180;
+export const MAX_POPUPS = 20;
+export const CHECKPOINT_INTERVAL_MS = 15000;
+
+// 工作台自定义布局默认值（纯点按选项，零文本输入）
+export const DEFAULT_LAYOUT_SETTINGS = {
+  deckDensity: 'spacious', // 'spacious' | 'balanced' | 'onehand'
+  sectionOrder: 'drinks_first', // 'drinks_first' | 'dishes_first'
+  trashSide: 'right', // 'right' | 'left'
+};
+
+export const LAYOUT_DENSITY_OPTIONS = [
+  { id: 'spacious', label: '舒展大按钮', tag: '推荐', desc: '压缩空墙·大按钮' },
+  { id: 'balanced', label: '经典均衡', tag: '', desc: '保留更多夜景窗' },
+  { id: 'onehand', label: '单手下移', tag: '', desc: '贴近下沿拇指区' },
+];
+
+export const LAYOUT_ORDER_OPTIONS = [
+  { id: 'drinks_first', label: '饮品在上', desc: '灶台→饮品→菜品→补料' },
+  { id: 'dishes_first', label: '热菜优先', desc: '灶台→菜品→饮品→补料' },
+];
+
+export const LAYOUT_TRASH_OPTIONS = [
+  { id: 'right', label: '右侧(右手)', desc: '灶台最右侧' },
+  { id: 'left', label: '左侧(左手)', desc: '灶台最左侧' },
+];
+
+// 今日招牌菜 / 黄金火候出锅 / 宵夜套餐双需求客 / 美食探店官核心参数
+export const SIGNATURE_DISH_PRICE_MULT = 1.2;
+
+export const GOLDEN_COOK_CONFIG = {
+  windowMs: 3500,
+  tipBonusMult: 0.3,
+  feverCharge: 2,
+};
+
+export const COMBO_ORDER_CONFIG = {
+  minDay: 2,
+  baseChance: 0.12,
+  maxChance: 0.3,
+  bonusMult: 0.4,
+  feverCharge: 2,
+  partialPatienceRestore: 0.25,
+};
+
+export const CRITIC_CONFIG = {
+  tipMult: 2.5,
+  minDay: 2,
+  baseChance: 0.08,
+  foodieNightChance: 0.16,
+  patienceBonusMult: 1.06,
+};
+
+// 结构化更新公告（简洁玩家语言，零技术术语、零第三方 IP）
+export const UPDATE_NOTES = [
+  {
+    version: '4.0.0',
+    shortTag: 'v4.0',
+    title: 'v4.0 终极版 · 光影天气·自创菜·美食大考',
+    badge: '最新',
+    items: [
+      '升级动态光影天气（萤火、细雨、落樱、流星）与更丰富的声音！',
+      '支持拖动上菜、按住倒酒、滑动擦桌和键盘操作，畅玩更顺手！',
+      '新增深夜研发台自创私房菜，5款特调饮品自由搭配并可升级！',
+      '新增四幕美食大考、第12天烟花庆典与每日全员同局挑战！',
+      '新增自由起店名、保存高清纪念图与换设备备份存档功能！',
+    ],
+  },
+  {
+    version: '3.1.0',
+    shortTag: 'v3.1',
+    title: 'v3.1 夜景画质升级 · 游玩更流畅',
+    badge: '上版',
+    items: [
+      '四座城市夜景重制：海港星月、霓虹雨巷、灯桥水乡与云端天台！',
+      '全新木纹餐台与按键按压手感，画面立体清晰更有层次！',
+      '吊灯、门头招牌与小摆件精细优化，炭火烟火气更足！',
+      '手机端流畅度全面优化，久玩省电不卡顿！',
+    ],
+  },
+  {
+    version: '3.0.0',
+    shortTag: 'v3.0',
+    title: 'v3.0 旗舰夜市大更新 · 10大新玩法',
+    badge: '上版',
+    items: [
+      '猛火颠勺（可在设置里自由开关）+ 关东煮、寿喜锅一锅三捞！',
+      '加料爆香、老客续单、随时开启满堂红，还能在门口摇铃拉客！',
+      '深夜突发趣味事件：拼酒局、外卖急单、蓝焰金灶、同好团单！',
+      '午夜海港进货、菜品冲传说金星、30位食客故事手账与4道私房菜！',
+      '店铺装潢、自由搭配招牌、拍店面纪念图、开分店收租与荣誉榜！',
+    ],
+  },
+  {
+    version: '2.7.0',
+    shortTag: 'v2.7',
+    title: 'v2.7 舒展大台面 · 关东煮上新',
+    badge: '经典',
+    items: [
+      '操作台大改版：收紧上方空墙，按钮更大更好点！',
+      '新增「工作台调整」：舒展/均衡/单手、热菜优先与左右手垃圾桶',
+      '第5菜系「料理」上新：关东煮·玉子烧·天妇罗·寿喜锅',
+      '新玩法：今日招牌+20%、黄金火候趁热出锅、套餐客与探店官',
+      '新增省电模式与自动保存进度，换设备也不怕丢档！',
+    ],
+  },
+  {
+    version: '2.6.0',
+    shortTag: 'v2.6',
+    title: 'v2.6 全员上岗修复 · 狂热平衡',
+    badge: '早期',
+    items: [
+      '全8名员工实景干活彻底修复，烤菜补料擦桌绝不发呆！',
+      '满编支持一键「替换上岗」，扩店新空位自动上岗',
+      '满堂红狂热调整为满15点触发9秒，结束后12秒冷却',
+      '优化员工存档保护，排班与等级稳妥保留',
+    ],
+  },
+  {
+    version: '2.5.0',
+    shortTag: 'v2.5',
+    title: 'v2.5 四大菜系 · 无限无尽夜宵',
+    badge: '初期',
+    items: [
+      '烧烤/主食/粉面/海鲜4大菜系12道热菜，自由选6道上架',
+      '新增30位食客造访图鉴与10项经营成就一键领金币',
+      '新增暂停面板、默认有声开关与每日支线赏金目标',
+      '通关第12天开启无限无尽夜宵模式，打造传说大排档！',
+    ],
+  },
+];
 
 export const MODES = {
   FEED: 'feed',
@@ -192,64 +480,12 @@ export const MATERIALS = [
 
 export const MATERIAL_MAP = Object.fromEntries(MATERIALS.map((m) => [m.id, m]));
 
-// 饮品线（克制单价：冰块水 ¥6 / 热绿茶 ¥8 / 冰扎啤 ¥11，完美线 +35% 小费，显式 bubbleName 绝不截断！）
-export const DRINKS = [
-  {
-    id: 'drink_tea',
-    kind: 'drink',
-    name: '热绿茶',
-    shortName: '倒热茶',
-    bubbleName: '绿茶',
-    guideTag: '点此倒茶',
-    spriteKey: 'drink_tea',
-    materialId: 'keg',
-    price: 8,
-    pourMs: 1100,
-    liquidColor: '#77c956',
-    liquidHi: '#b4ef89',
-    foamColor: '#e7ffd4',
-    accent: '#69c452',
-    accentDark: '#266126',
-  },
-  {
-    id: 'drink_beer',
-    kind: 'drink',
-    name: '冰扎啤',
-    shortName: '打啤酒',
-    bubbleName: '扎啤',
-    guideTag: '点此打酒',
-    spriteKey: 'drink_beer',
-    materialId: 'keg',
-    price: 11,
-    pourMs: 1150,
-    liquidColor: '#f2a92c',
-    liquidHi: '#ffd966',
-    foamColor: '#fff9ea',
-    accent: '#f2a92c',
-    accentDark: '#8a5110',
-  },
-  {
-    id: 'drink_water',
-    kind: 'drink',
-    name: '冰块水',
-    shortName: '倒冰水',
-    bubbleName: '冰水',
-    guideTag: '点此倒水',
-    spriteKey: 'drink_water',
-    materialId: 'keg',
-    price: 6,
-    pourMs: 1050,
-    liquidColor: '#5bc9f5',
-    liquidHi: '#aeeeff',
-    foamColor: '#eefcff',
-    accent: '#5bc9f5',
-    accentDark: '#1e5b85',
-  },
-];
+// 5 款饮品线（默认解锁绿茶/扎啤/冰水，新增桂花酸梅汤与温热清酒壶；吧台装备 3 款，每款可升 Lv.1–5！）
+export const DRINKS = DRINKS_V4;
 
-export const DRINK_MAP = Object.fromEntries(DRINKS.map((d) => [d.id, d]));
+export const DRINK_MAP = DRINK_V4_MAP;
 
-// 4 大中式夜市菜系 × 3 道菜 = 12 道热菜（每道均可解锁、研习强化 Lv.1→Lv.5、自由上下架至 6 道今日菜单！）
+// 5 大夜市菜系 = 16 道热菜（每道均可解锁、研习强化 Lv.1→Lv.5、自由上下架至 6 道今日菜单，另可选 1 道「今日招牌」+20% 售价！）
 export const MAX_DISH_LEVEL = 5;
 
 export const CUISINES = [
@@ -257,6 +493,7 @@ export const CUISINES = [
   { id: 'staple', name: '主食', fullName: '街头主食系', accent: '#f0b243', bg: '#473316' },
   { id: 'noodle', name: '粉面', fullName: '热汤粉面系', accent: '#ff5d63', bg: '#4a1b24' },
   { id: 'seafood', name: '海鲜', fullName: '海鲜铁板系', accent: '#6cd9ff', bg: '#18364a' },
+  { id: 'cuisine_oden', name: '料理', fullName: '关东煮·深夜料理系', accent: '#ffba52', bg: '#4a3118' },
 ];
 
 export const CUISINE_MAP = Object.fromEntries(CUISINES.map((c) => [c.id, c]));
@@ -509,6 +746,95 @@ export const DISHES = [
     accent: '#ff6633',
     accentDark: '#8a2310',
   },
+
+  // 5. 关东煮·深夜料理系 (cuisine_oden)
+  {
+    id: 'dish_oden',
+    kind: 'dish',
+    cuisine: 'cuisine_oden',
+    name: '暖锅关东煮',
+    shortName: '关东煮',
+    bubbleName: '关东煮',
+    guideTag: '点关东煮',
+    spriteKey: 'dish_oden',
+    cookingSpriteKey: 'fx_oden_pot',
+    appliance: 'fx_oden_pot',
+    multiServings: ODEN_POT_CONFIG.servingsPerPot,
+    ingredients: ['cilantro'],
+    cookMs: 1950,
+    price: 18,
+    tier: 1,
+    defaultUnlocked: false,
+    unlockCost: 140,
+    upgradeCosts: [115, 240, 440, 720],
+    accent: '#f0b84c',
+    accentDark: '#855814',
+  },
+  {
+    id: 'dish_tamago',
+    kind: 'dish',
+    cuisine: 'cuisine_oden',
+    name: '爆汁玉子烧',
+    shortName: '玉子烧',
+    bubbleName: '玉子烧',
+    guideTag: '点玉子烧',
+    spriteKey: 'dish_tamago',
+    appliance: 'prop_grill',
+    ingredients: ['sauce'],
+    cookMs: 2200,
+    price: 25,
+    tier: 2,
+    defaultUnlocked: false,
+    unlockCost: 280,
+    upgradeCosts: [175, 360, 640, 1040],
+    accent: '#ffd052',
+    accentDark: '#8f6214',
+  },
+  {
+    id: 'dish_tempura',
+    kind: 'dish',
+    cuisine: 'cuisine_oden',
+    name: '酥炸天妇罗',
+    shortName: '天妇罗',
+    bubbleName: '天妇罗',
+    guideTag: '点天妇罗',
+    spriteKey: 'dish_tempura',
+    appliance: 'prop_grill',
+    ingredients: ['cilantro', 'sauce'],
+    cookMs: 2500,
+    price: 32,
+    tier: 2,
+    defaultUnlocked: false,
+    unlockCost: 420,
+    upgradeCosts: [220, 450, 790, 1280],
+    accent: '#ff9d42',
+    accentDark: '#854614',
+  },
+  {
+    id: 'dish_sukiyaki',
+    kind: 'dish',
+    cuisine: 'cuisine_oden',
+    name: '寿喜肥牛锅',
+    shortName: '寿喜锅',
+    bubbleName: '寿喜锅',
+    guideTag: '点寿喜锅',
+    spriteKey: 'dish_sukiyaki',
+    cookingSpriteKey: 'fx_oden_pot',
+    appliance: 'fx_oden_pot',
+    multiServings: ODEN_POT_CONFIG.servingsPerPot,
+    ingredients: ['cilantro', 'sauce'],
+    cookMs: 2950,
+    price: 48,
+    tier: 3,
+    defaultUnlocked: false,
+    unlockCost: 780,
+    upgradeCosts: [340, 680, 1160, 1850],
+    accent: '#ff6e42',
+    accentDark: '#872414',
+  },
+
+  // 6. 5 心羁绊隐藏私房菜（4 道，与 16 道常规菜合为 20 道热菜！）
+  ...HIDDEN_PRIVATE_DISHES,
 ];
 
 export const DISH_MAP = Object.fromEntries(DISHES.map((d) => [d.id, d]));
@@ -555,7 +881,7 @@ export const CUSTOMERS = [
     isVip: true,
     tipMult: 1.5,
     patienceSec: 30,
-    favorites: ['dish_skewer', 'dish_wings', 'dish_ramen', 'dish_oyster', 'dish_eel', 'dish_hotpot', 'dish_lobster', 'drink_tea'],
+    favorites: ['dish_skewer', 'dish_wings', 'dish_ramen', 'dish_oyster', 'dish_eel', 'dish_hotpot', 'dish_lobster', 'dish_oden', 'dish_tamago', 'dish_sukiyaki', 'drink_tea'],
   },
   {
     id: 'cust_coder',
@@ -564,7 +890,7 @@ export const CUSTOMERS = [
     isVip: false,
     tipMult: 1.05,
     patienceSec: 28,
-    favorites: ['drink_water', 'drink_tea', 'dish_wrap', 'dish_friedrice', 'dish_ramen', 'dish_noodle_spicy', 'dish_eel'],
+    favorites: ['drink_water', 'drink_tea', 'dish_wrap', 'dish_friedrice', 'dish_ramen', 'dish_noodle_spicy', 'dish_eel', 'dish_oden', 'dish_tempura'],
   },
   {
     id: 'cust_rocker',
@@ -582,7 +908,7 @@ export const CUSTOMERS = [
     isVip: false,
     tipMult: 1.2,
     patienceSec: 26,
-    favorites: ['dish_oyster', 'dish_eel', 'dish_hotpot', 'dish_crayfish', 'dish_lobster', 'dish_dumpling', 'dish_skewer'],
+    favorites: ['dish_oyster', 'dish_eel', 'dish_hotpot', 'dish_crayfish', 'dish_lobster', 'dish_dumpling', 'dish_skewer', 'dish_oden', 'dish_tempura', 'dish_sukiyaki'],
   },
   {
     id: 'cust_salary',
@@ -591,7 +917,7 @@ export const CUSTOMERS = [
     isVip: false,
     tipMult: 1.06,
     patienceSec: 29,
-    favorites: ['drink_beer', 'drink_water', 'dish_wrap', 'dish_dumpling', 'dish_eel', 'dish_ramen'],
+    favorites: ['drink_beer', 'drink_water', 'dish_wrap', 'dish_dumpling', 'dish_eel', 'dish_ramen', 'dish_oden', 'dish_tamago'],
   },
   {
     id: 'cust_rider',
@@ -663,7 +989,7 @@ export const CUSTOMERS = [
     isVip: true,
     tipMult: 1.4,
     patienceSec: 25,
-    favorites: ['drink_beer', 'drink_tea', 'dish_wings', 'dish_oyster', 'dish_crayfish', 'dish_lobster', 'dish_hotpot'],
+    favorites: ['drink_beer', 'drink_tea', 'dish_wings', 'dish_oyster', 'dish_crayfish', 'dish_lobster', 'dish_hotpot', 'dish_oden', 'dish_tamago', 'dish_tempura', 'dish_sukiyaki'],
   },
   {
     id: 'cust_nurse',
@@ -708,7 +1034,7 @@ export const CUSTOMERS = [
     isVip: false,
     tipMult: 1.18,
     patienceSec: 31,
-    favorites: ['drink_tea', 'dish_oyster', 'dish_eel', 'dish_dumpling', 'dish_hotpot', 'dish_ramen'],
+    favorites: ['drink_tea', 'dish_oyster', 'dish_eel', 'dish_dumpling', 'dish_hotpot', 'dish_ramen', 'dish_oden', 'dish_tamago', 'dish_tempura'],
   },
   {
     id: 'cust_panda',
@@ -717,7 +1043,7 @@ export const CUSTOMERS = [
     isVip: true,
     tipMult: 1.5,
     patienceSec: 33,
-    favorites: ['drink_tea', 'drink_water', 'dish_friedrice', 'dish_dumpling', 'dish_ramen', 'dish_eel', 'dish_hotpot', 'dish_lobster'],
+    favorites: ['drink_tea', 'drink_water', 'dish_friedrice', 'dish_dumpling', 'dish_ramen', 'dish_eel', 'dish_hotpot', 'dish_lobster', 'dish_oden', 'dish_sukiyaki'],
   },
   {
     id: 'cust_doctor',
@@ -852,9 +1178,10 @@ export const NIGHT_EVENTS = [
   {
     id: 'rain_noodle',
     name: '细雨暖胃夜',
-    shortTag: '粉面+30%',
-    desc: '粉面系+30% · 客流缓大单多',
+    shortTag: '粉面料理+30%',
+    desc: '粉面·料理+30% · 客流缓大单多',
     cuisineBonus: 'noodle',
+    secondaryCuisineBonus: 'cuisine_oden',
     drinkBonus: false,
     priceMult: 1.3,
     cuisineWeightBoost: 1.55,
@@ -1514,11 +1841,39 @@ export function getStaffTrainCost(staffId, currentLevel) {
   return Math.round(def.trainBaseCost * mult);
 }
 
-export function getDishEffectivePrice(dishId, dishLevel) {
-  const dish = DISH_MAP[dishId];
+export function resolveDishDef(dishId, customDishes) {
+  if (!dishId) return null;
+  if (typeof dishId === 'object') return dishId;
+  if (DISH_MAP[dishId]) return DISH_MAP[dishId];
+  if (Array.isArray(customDishes)) {
+    for (let i = 0; i < customDishes.length; i++) {
+      if (customDishes[i] && customDishes[i].id === dishId) return customDishes[i];
+    }
+  }
+  return null;
+}
+
+export function resolveOrderItemDef(itemId, customDishes) {
+  if (!itemId) return null;
+  if (typeof itemId === 'object') return itemId;
+  if (ORDER_ITEM_MAP[itemId]) return ORDER_ITEM_MAP[itemId];
+  return resolveDishDef(itemId, customDishes);
+}
+
+export function getDisplayShopName(state) {
+  if (state && typeof state.customShopName === 'string') {
+    const trimmed = state.customShopName.trim();
+    if (trimmed.length > 0) return trimmed;
+  }
+  return formatPlaqueName(state && state.plaquePrefix, state && state.plaqueSuffix);
+}
+
+export function getDishEffectivePrice(dishId, dishLevel, goldStarLevel, customDishes) {
+  const dish = resolveDishDef(dishId, customDishes);
   if (!dish) return 12;
   const lv = Math.max(1, Math.min(MAX_DISH_LEVEL, Math.floor(dishLevel || 1)));
-  return Math.round(dish.price * (1 + (lv - 1) * 0.14));
+  const starMult = getGoldStarPriceMult(goldStarLevel || 0);
+  return Math.round(dish.price * (1 + (lv - 1) * 0.14) * starMult);
 }
 
 // 30 位食客造访图鉴里程碑（10 / 20 / 30 人一键领奖金！）
@@ -1530,7 +1885,7 @@ export const DEX_MILESTONES = [
 
 export const DEX_MILESTONE_MAP = Object.fromEntries(DEX_MILESTONES.map((m) => [m.id, m]));
 
-// 10 项经营里程碑成就（达成后一键领金币并在顶栏「扩店·招人」亮「领奖!」红点！）
+// 16 项经营里程碑成就（涵盖初阶至第 50 天传奇目标，达成后一键领金币！）
 export const ACHIEVEMENTS = [
   { id: 'ach_first_staff', name: '首位帮手', desc: '雇佣至少1名夜市员工', reward: 60 },
   { id: 'ach_expand_1', name: '后厨升级', desc: '扩建至Lv.1扩建后厨', reward: 90 },
@@ -1542,27 +1897,50 @@ export const ACHIEVEMENTS = [
   { id: 'ach_served_80', name: '烟火人气王', desc: '累计服务食客达80位', reward: 200 },
   { id: 'ach_day_12', name: '传说掌柜', desc: '推进至第12天传说食堂', reward: 380 },
   { id: 'ach_endless_15', name: '不眠传奇', desc: '挑战抵达无尽第15天', reward: 650 },
+  { id: 'ach_gold_star_1', name: '传说金星', desc: '任意菜品突破传说金星★1', reward: 480 },
+  { id: 'ach_bond_5_1', name: '深夜知己', desc: '任意食客羁绊达到满5心', reward: 360 },
+  { id: 'ach_branch_2', name: '连锁启航', desc: '解锁第2座城市夜市分店', reward: 520 },
+  { id: 'ach_decor_5', name: '烟火名店', desc: '收集至少5款实景装潢件', reward: 420 },
+  { id: 'ach_day_30', name: '三十夜传奇', desc: '挑战抵达无尽第30天', reward: 1200 },
+  { id: 'ach_day_50', name: '夜市食神', desc: '挑战抵达无尽第50天', reward: 2800 },
 ];
 
 export const ACHIEVEMENT_MAP = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+
+// 菜系位掩码（零 Set 分配成就校验）
+const CUISINE_BIT_MAP = {
+  bbq: 1,
+  staple: 2,
+  noodle: 4,
+  seafood: 8,
+  cuisine_oden: 16,
+};
+
+const DEFAULT_DECOR_OWNED_MAP = Object.fromEntries(DEFAULT_DECOR_OWNED.map((id) => [id, true]));
 
 export function isAchievementCompleted(achId, state) {
   if (!state) return false;
   const unlockedDishes = state.unlockedDishes || DEFAULT_UNLOCKED_DISHES;
   switch (achId) {
     case 'ach_first_staff':
-      return (state.hiredStaff || []).length >= 1;
+      return Boolean(state.hiredStaff && state.hiredStaff.length >= 1);
     case 'ach_expand_1':
       return (state.shopTier || 0) >= 1;
     case 'ach_expand_3':
       return (state.shopTier || 0) >= 3;
     case 'ach_4_cuisines': {
-      const cuisines = new Set();
+      let mask = 0;
+      let count = 0;
       for (let i = 0; i < unlockedDishes.length; i++) {
         const d = DISH_MAP[unlockedDishes[i]];
-        if (d && d.cuisine) cuisines.add(d.cuisine);
+        const bit = d && d.cuisine ? CUISINE_BIT_MAP[d.cuisine] || 0 : 0;
+        if (bit && (mask & bit) === 0) {
+          mask |= bit;
+          count += 1;
+          if (count >= 4) return true;
+        }
       }
-      return cuisines.size >= CUISINES.length;
+      return count >= 4;
     }
     case 'ach_6_dishes':
       return unlockedDishes.length >= 6;
@@ -1576,6 +1954,40 @@ export function isAchievementCompleted(achId, state) {
       return (state.unlockedDay || 1) >= 12 || (state.day || 1) >= 12;
     case 'ach_endless_15':
       return (state.unlockedDay || 1) >= 15 || (state.day || 1) >= 15;
+    case 'ach_gold_star_1': {
+      const gs = state.goldStars;
+      if (!gs) return false;
+      for (const k in gs) {
+        if ((gs[k] || 0) >= 1) return true;
+      }
+      return false;
+    }
+    case 'ach_bond_5_1': {
+      const bonds = state.customerBonds;
+      if (!bonds) return false;
+      for (const k in bonds) {
+        if (getBondLevel(bonds[k]) >= 5) return true;
+      }
+      return false;
+    }
+    case 'ach_branch_2':
+      return Boolean(state.unlockedDistricts && state.unlockedDistricts.length >= 2);
+    case 'ach_decor_5': {
+      const owned = state.decorOwned;
+      if (!owned || owned.length < 5) return false;
+      let paid = 0;
+      for (let i = 0; i < owned.length; i++) {
+        if (!DEFAULT_DECOR_OWNED_MAP[owned[i]]) {
+          paid += 1;
+          if (paid >= 5) return true;
+        }
+      }
+      return false;
+    }
+    case 'ach_day_30':
+      return (state.unlockedDay || 1) >= 30 || (state.day || 1) >= 30;
+    case 'ach_day_50':
+      return (state.unlockedDay || 1) >= 50 || (state.day || 1) >= 50;
     default:
       return false;
   }
@@ -1584,69 +1996,88 @@ export function isAchievementCompleted(achId, state) {
 export function getClaimableRewardCount(state) {
   if (!state) return 0;
   let count = 0;
-  const seenCount = (state.seenCustomers || []).length;
-  const claimedDex = state.claimedDexMilestones || [];
+  const seenCount = state.seenCustomers ? state.seenCustomers.length : 0;
+  const claimedDex = state.claimedDexMilestones;
   for (let i = 0; i < DEX_MILESTONES.length; i++) {
     const m = DEX_MILESTONES[i];
-    if (seenCount >= m.count && !claimedDex.includes(m.id)) count += 1;
+    if (seenCount >= m.count && (!claimedDex || claimedDex.indexOf(m.id) === -1)) count += 1;
   }
-  const claimedAch = state.claimedAchievements || [];
+  const claimedAch = state.claimedAchievements;
   for (let i = 0; i < ACHIEVEMENTS.length; i++) {
     const a = ACHIEVEMENTS[i];
-    if (isAchievementCompleted(a.id, state) && !claimedAch.includes(a.id)) count += 1;
+    if ((!claimedAch || claimedAch.indexOf(a.id) === -1) && isAchievementCompleted(a.id, state)) count += 1;
   }
   return count;
 }
 
-// 统一评估顶栏「扩店·招人」红点角标（优先级：领奖! > 可扩店 > 可招人 > 可新菜 > 可升级）
+const BADGE_NONE = Object.freeze({ show: false, tag: '', tab: 'expand' });
+const BADGE_CLAIM = Object.freeze({ show: true, tag: '领奖!', tab: 'dex' });
+const BADGE_RENT = Object.freeze({ show: true, tag: '收租!', tab: 'branches' });
+const BADGE_EXPAND = Object.freeze({ show: true, tag: '可扩店', tab: 'expand' });
+const BADGE_STAFF = Object.freeze({ show: true, tag: '可招人', tab: 'staff' });
+const BADGE_DISH = Object.freeze({ show: true, tag: '可新菜', tab: 'dishes' });
+const BADGE_UPG = Object.freeze({ show: true, tag: '可升级', tab: 'expand' });
+const BADGE_TRAIN = Object.freeze({ show: true, tag: '可培训', tab: 'staff' });
+const BADGE_ENHANCE = Object.freeze({ show: true, tag: '可强化', tab: 'dishes' });
+
+// 统一评估顶栏「扩店·招人」红点角标（优先级：领奖! > 收租! > 可扩店 > 可招人 > 可新菜 > 可升级，零帧对象分配！）
 export function getGrowthBadgeInfo(state) {
-  if (!state) return { show: false, tag: '', tab: 'expand' };
+  if (!state) return BADGE_NONE;
   if (getClaimableRewardCount(state) > 0) {
-    return { show: true, tag: '领奖!', tab: 'dex' };
+    return BADGE_CLAIM;
+  }
+  if ((state.pendingBranchDividend || 0) > 0) {
+    return BADGE_RENT;
   }
   const c = state.coins || 0;
   const nextTier = SHOP_TIERS[(state.shopTier || 0) + 1];
   if (nextTier && c >= nextTier.cost) {
-    return { show: true, tag: '可扩店', tab: 'expand' };
+    return BADGE_EXPAND;
   }
-  const cands = state.staffCandidates || [];
-  for (let i = 0; i < cands.length; i++) {
-    const def = STAFF_MAP[cands[i]];
-    if (def && c >= def.hireCost) {
-      return { show: true, tag: '可招人', tab: 'staff' };
+  const cands = state.staffCandidates;
+  if (cands) {
+    for (let i = 0; i < cands.length; i++) {
+      const def = STAFF_MAP[cands[i]];
+      if (def && c >= def.hireCost) {
+        return BADGE_STAFF;
+      }
     }
   }
   const unlocked = state.unlockedDishes || DEFAULT_UNLOCKED_DISHES;
   for (let i = 0; i < DISHES.length; i++) {
     const d = DISHES[i];
-    if (!unlocked.includes(d.id) && c >= d.unlockCost) {
-      return { show: true, tag: '可新菜', tab: 'dishes' };
+    if (!d.isHiddenPrivate && unlocked.indexOf(d.id) === -1 && c >= d.unlockCost) {
+      return BADGE_DISH;
     }
   }
+  const upgs = state.upgrades;
   for (let i = 0; i < UPGRADES.length; i++) {
     const u = UPGRADES[i];
-    const lv = (state.upgrades && state.upgrades[u.id]) || 0;
+    const lv = (upgs && upgs[u.id]) || 0;
     if (lv < u.maxLevel && c >= u.costs[lv]) {
-      return { show: true, tag: '可升级', tab: 'expand' };
+      return BADGE_UPG;
     }
   }
-  const hired = state.hiredStaff || [];
-  for (let i = 0; i < hired.length; i++) {
-    const h = hired[i];
-    if (h.level < MAX_STAFF_LEVEL && c >= getStaffTrainCost(h.id, h.level)) {
-      return { show: true, tag: '可培训', tab: 'staff' };
-    }
-  }
-  for (let i = 0; i < DISHES.length; i++) {
-    const d = DISHES[i];
-    if (unlocked.includes(d.id)) {
-      const dlv = (state.dishLevels && state.dishLevels[d.id]) || 1;
-      if (dlv < MAX_DISH_LEVEL && c >= d.upgradeCosts[dlv - 1]) {
-        return { show: true, tag: '可强化', tab: 'dishes' };
+  const hired = state.hiredStaff;
+  if (hired) {
+    for (let i = 0; i < hired.length; i++) {
+      const h = hired[i];
+      if (h.level < MAX_STAFF_LEVEL && c >= getStaffTrainCost(h.id, h.level)) {
+        return BADGE_TRAIN;
       }
     }
   }
-  return { show: false, tag: '', tab: 'expand' };
+  const dlvs = state.dishLevels;
+  for (let i = 0; i < unlocked.length; i++) {
+    const d = DISH_MAP[unlocked[i]];
+    if (d) {
+      const dlv = (dlvs && dlvs[d.id]) || 1;
+      if (dlv < MAX_DISH_LEVEL && c >= d.upgradeCosts[dlv - 1]) {
+        return BADGE_ENHANCE;
+      }
+    }
+  }
+  return BADGE_NONE;
 }
 
 // 供抖音小站字体子集构建脚本自动扫描的全部界面中文/符号字符表（100% 零漏字守卫！）
@@ -1659,14 +2090,23 @@ export const CORE_UI_TEXT_SAMPLES = [
   '暂停营业已暂停继续营业扩店招人菜系管理声音已开启已静音重开本日静音切换',
   '金币够啦点右上扩店招人变强领奖可扩店可招人可新菜可升级可培训可强化',
   // 5 夜市主题事件 + 满堂红狂热 + 每日支线小目标
-  '细雨暖胃夜海港啤酒节炭火撸串夜海鲜排档祭美食探店夜烧烤主食粉面海鲜炭火烧烤系街头主食系热汤粉面系海鲜铁板系今日热销热卖售价客流缓大单多饮品需求大增连击小费加倍热',
+  '细雨暖胃夜海港啤酒节炭火撸串夜海鲜排档祭美食探店夜烧烤主食粉面海鲜料理炭火烧烤系街头主食系热汤粉面系海鲜铁板系关东煮深夜料理系今日热销热卖售价客流缓大单多饮品需求大增连击小费加倍热',
   '满堂红狂热狂热时刻烹制小费满堂红耐心暂停能量冷却结束',
   '支线每日支线支线奖励支线达标打烊领卖出道热销菜完美倒饮杯连击达次零客气走招牌热菜热销菜完美杯零气走未达成已达成今日售出金线完美出杯次单日最高连击达次服务满位且零客气走',
-  // 饮品与 4 大菜系 12 道菜品
+  // 饮品与 5 大菜系 16 道菜品
   '倒热茶打啤酒倒冰水热绿茶冰扎啤冰块水绿茶扎啤冰水',
-  '炭火烤串蜜汁烤鸡翅蒜蓉烤生蚝秘制卷饼铁板炒饭脆皮锅贴深夜拉面酸辣肥肠粉招牌海鲜锅铁板鳗鱼饭麻辣小龙虾炭烤大龙虾',
-  '烤串烤鸡翅烤生蚝卷饼炒饭锅贴拉面酸辣粉海鲜锅鳗鱼饭小龙虾大龙虾',
-  '点此烤串点烤鸡翅点烤生蚝点此卷饼点此炒饭点此锅贴点此拉面点酸辣粉点海鲜锅点鳗鱼饭点小龙虾点大龙虾',
+  '炭火烤串蜜汁烤鸡翅蒜蓉烤生蚝秘制卷饼铁板炒饭脆皮锅贴深夜拉面酸辣肥肠粉招牌海鲜锅铁板鳗鱼饭麻辣小龙虾炭烤大龙虾暖锅关东煮爆汁玉子烧酥炸天妇罗寿喜肥牛锅',
+  '烤串烤鸡翅烤生蚝卷饼炒饭锅贴拉面酸辣粉海鲜锅鳗鱼饭小龙虾大龙虾关东煮玉子烧天妇罗寿喜锅',
+  '点此烤串点烤鸡翅点烤生蚝点此卷饼点此炒饭点此锅贴点此拉面点酸辣粉点海鲜锅点鳗鱼饭点小龙虾点大龙虾点关东煮点玉子烧点天妇罗点寿喜锅',
+  // v2.7 新玩法：今日招牌 / 黄金火候 / 宵夜套餐双需求客 / 美食探店官 / 工作台调整 / 画质帧率 / 更新公告
+  '今日招牌设招牌招牌中已设为今日招牌售价已取消今日招牌仅限已上架菜品设为招牌',
+  '黄金火候黄金赏味期趁热绝味火候火候趁热上',
+  '套餐宵夜套餐双需求套餐满贯奖金美食探店官探店官探店好评赏金特邀试吃光临',
+  '工作台工作台调整台面舒展度舒展大按钮经典均衡单手下移推荐压缩空墙大按钮保留更多夜景窗贴近下沿拇指区分区顺序饮品在上热菜优先灶台饮品菜品补料垃圾桶方位右侧右手左侧左手灶台最右侧灶台最左侧实时预览下方面板生效恢复默认已完成完成返回布局已更新已恢复默认布局',
+  '画面设置流畅画质省电模式已开启已关闭默认自动保存进度换设备也不怕丢',
+  '更新公告公告版本日志我知道了开始营业返回最新上版经典操作台大改版收紧上方空墙按钮更大更好点新增舒展均衡单手左右手第菜系上新新玩法省电模式全员上岗修复狂热平衡实景干活彻底修复烤菜补料擦桌绝不发呆满编一键扩店新空位自动上岗调整为秒触发结束后优化员工存档保护排班与等级稳妥保留上线招牌热菜自由选道上架造访图鉴项经营成就一键领金币面板默认有声开关每日支线赏金目标通关开启无限无尽夜宵模式打造传说大排档',
+  // Feed 底部完整版引导条（非按钮纯视觉指引）
+  '点下方进入详情扩店招人关新菜料理菜系道菜',
   '点此倒茶点此打酒点此倒水点此点上点客上餐点此定格点收空碗趁空补料',
   // 原料与处理等待
   '香菜罐秘制酱茶酒桶香菜辣酱茶桶补香菜补辣酱换茶桶缺香菜缺辣酱缺茶桶桶空了点补切香菜中熬辣酱中换茶桶中快手加速点加速等待补料香菜补满辣酱熬好茶桶满啦擦桌中点收擦桌费已满',
@@ -1696,8 +2136,35 @@ export const CORE_UI_TEXT_SAMPLES = [
   // Feed 底部完整版引导条（非按钮纯视觉指引）
   '点下方进入详情扩店招人关新菜',
   '座位出餐位饮品台烹制灶补料台出餐口吧台已就绪即将开张',
+  // v3.0 旗舰升级全部中文字符覆盖（自动扫描拼接 v3-data 与新增界面文案）
+  '设置暂停公告游戏设置偏好设置声音开关开启静音画面设置猛火颠勺模式亲手掌火保持原样关闭自动保存进度换设备也不怕丢进入经营中心继续营业重开本日初期历史',
+  '翻面点灶翻面爆锅气可在设置关闭锅气多灶连颠狂热暖锅满签份秒捞一锅三捞',
+  '撒香菜泼辣油重辣客制加码灵魂加料灵魂点料麻辣暖锅爆香',
+  '续单趁热续单链老客拍桌接单翻倍连吃',
+  '点开满堂红满堂红引爆回耐全桌瞬清全员疾跑点递试吃递试吃全队安抚敲钟吆喝摇铃拉客夜宵团进店',
+  '全桌拼酒局连金线倒酒干杯暴击全场干杯外卖闪送急单打包份领红包闪送红包装袋烤炉窜火转蓝焰点按压火蓝焰金灶同好包场团单齐席连上团单彩头',
+  '午夜海港进货午夜进货普通渔船远洋冷链午夜珍品刷新货单秘传残页残页鲜货蓝鳍金枪鱼雪花和牛精酿原浆锦鲤夜风松露高汤黄金炭火珍稀优良传说当晚生效明日生效已购明日再来每日限购箱',
+  '传说金星突破金星已达巅峰星级',
+  '鲜肉小馄饨小馄饨焦糖鳗鱼卷鳗鱼卷避风塘炒蟹炒蟹黑松露豚骨面松露面私房隐藏菜位食客满心解锁私房菜',
+  '初遇熟面孔夜宵常客深夜挚友暖心铁粉镇店知己羁绊留一份宵夜今日剩余次深夜治愈手账卡深夜食客手账卡满心解锁深夜治愈手账故事心满羁绊金章最爱菜品投喂成功好感大涨',
+  '檐下灯饰吧台材质镇店摆件夜景氛围门头匾额暖黄灯笼港风霓虹管和风樱提灯靛金星月灯招财红金铃原木吧台深胡桃木台曜黑金纹石清雅青竹台鎏金黑漆台清爽留白举爪招财猫复古收音机像素锦鲤缸烤串小灯箱橘猫暖绒垫静谧星夜暖金萤火落樱微风霓虹细雨锦绣烟火',
+  '海港深夜霓虹老巷星夜橘猫炭火烟火江畔水乡月色金铃排档食堂小馆夜摊酒场烤屋暖灶茶寮鲜铺茶楼夜轩居前缀后缀装潢口碑购买装备已装备一键拍店面拍店面晒图名片轻点任意处返回排档名片最高单晚已收录',
+  '分店城市分店海港老巷霓虹不夜街灯桥水乡夜云端江景天台海港霓虹街水乡夜景台切换营业当前营业双招牌菜双主题终极挑战老店派驻板凳员工派驻撤回一键收租收租分红结算待领分红每晚分红暂未解锁仅限老店派驻休息中员工',
+  '全服夜市荣誉榜荣誉榜今日营收历史营收传奇天数名次店名口碑单晚最高营收历史单晚巅峰营收不眠夜宵最高天数暂未上榜打完一晚即可冲榜当前离线预览登录后可查看全服荣誉榜切换头像刷新上传战绩我未上榜',
+  '连锁启航烟火名店三十夜传奇夜市食神任意菜品突破任意食客羁绊达到满解锁座城市夜市分店收集至少款实景装潢件挑战抵达无尽',
+  '进货装潢分店工作台布局自定义保底正收益进货盲盒时令鲜货本批种灯火阑珊回馈抖音请稍后再试顶栏尚未造访陆续遇见',
+  // v3.1 新增凹陷空菜位提示、拍店面陈列与小站个人最佳战绩字符
+  '可于菜系上架待上架空菜位早期今日招牌热菜陈列营业天数排档个人最佳战绩个人历史记录累计服务客次历史最高连击',
+  // 动态汇入 30 位食客手账故事与装潢/分店/鲜货文案，保证 100% 零漏字！
+  ...Object.values(CUSTOMER_JOURNAL_STORIES).map((s) => `${s.tag}${s.story}${s.fiveHeartGift}`),
+  ...DECOR_ITEMS.map((d) => `${d.name}${d.desc}`),
+  ...DISTRICTS.map((d) => `${d.name}${d.shortName}${d.desc}${d.shortBonus}`),
+  ...SOURCING_CRATES.map((c) => `${c.name}${c.desc}`),
+  ...SOURCING_BUFFS.map((b) => `${b.name}${b.rarity}${b.shortDesc}`),
+  ...UPDATE_NOTES.map((n) => `${n.title}${n.badge}${(n.items || []).join('')}`),
+  ...CORE_UI_TEXT_SAMPLES_V4,
   '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
-  '¥+-×/:.!%()[]·—★☆▼「」，：●○? 、！',
+  '¥+-×/:.!%()[]·—★☆▼「」，：●○? 、！→✓♥♡#◀▶（）',
 ];
 
 export const CORE_UI_CHARS = Array.from(new Set(CORE_UI_TEXT_SAMPLES.join('').split(''))).join('');

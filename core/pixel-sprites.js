@@ -48,6 +48,155 @@ const P = {
 // 行程压缩缓存：将每行字符串预编译为 [x, len, color] 片段，大幅减少 Canvas fillRect 调用次数
 const COMPILED_CACHE = new Map();
 
+// 字体字符串微缓存（上限 64 条，避免每帧重复拼接 `${weight} ${size}px ${family}` 临时字符串）
+const FONT_STR_CACHE = new Map();
+const MAX_FONT_STR_CACHE = 64;
+
+// 帧内 Canvas 2D 状态去重守卫（避免手机端高频重复解析 ctx.font / fillStyle / globalAlpha / textAlign）
+const CTX_GUARD = {
+  ctx: null,
+  fillStyle: '',
+  strokeStyle: '',
+  globalAlpha: -1,
+  font: '',
+  textAlign: '',
+  textBaseline: '',
+  lineWidth: -1,
+  lineJoin: '',
+  imageSmoothingEnabled: null,
+};
+
+export function resetCtxGuard(ctx) {
+  CTX_GUARD.ctx = ctx || null;
+  CTX_GUARD.fillStyle = '';
+  CTX_GUARD.strokeStyle = '';
+  CTX_GUARD.globalAlpha = -1;
+  CTX_GUARD.font = '';
+  CTX_GUARD.textAlign = '';
+  CTX_GUARD.textBaseline = '';
+  CTX_GUARD.lineWidth = -1;
+  CTX_GUARD.lineJoin = '';
+  CTX_GUARD.imageSmoothingEnabled = null;
+  if (ctx) {
+    ctx.imageSmoothingEnabled = false;
+    CTX_GUARD.imageSmoothingEnabled = false;
+  }
+}
+
+export function invalidateCtxGuard() {
+  CTX_GUARD.fillStyle = '';
+  CTX_GUARD.strokeStyle = '';
+  CTX_GUARD.globalAlpha = -1;
+  CTX_GUARD.font = '';
+  CTX_GUARD.textAlign = '';
+  CTX_GUARD.textBaseline = '';
+  CTX_GUARD.lineWidth = -1;
+  CTX_GUARD.lineJoin = '';
+  CTX_GUARD.imageSmoothingEnabled = null;
+}
+
+export function syncFillStyle(ctx, color) {
+  if (CTX_GUARD.ctx !== ctx) {
+    CTX_GUARD.ctx = ctx;
+    invalidateCtxGuard();
+  }
+  if (CTX_GUARD.fillStyle !== color) {
+    CTX_GUARD.fillStyle = color;
+    ctx.fillStyle = color;
+  }
+}
+
+export function syncStrokeStyle(ctx, color) {
+  if (CTX_GUARD.ctx !== ctx) {
+    CTX_GUARD.ctx = ctx;
+    invalidateCtxGuard();
+  }
+  if (CTX_GUARD.strokeStyle !== color) {
+    CTX_GUARD.strokeStyle = color;
+    ctx.strokeStyle = color;
+  }
+}
+
+export function syncGlobalAlpha(ctx, alpha) {
+  if (CTX_GUARD.ctx !== ctx) {
+    CTX_GUARD.ctx = ctx;
+    invalidateCtxGuard();
+  }
+  if (CTX_GUARD.globalAlpha !== alpha) {
+    CTX_GUARD.globalAlpha = alpha;
+    ctx.globalAlpha = alpha;
+  }
+}
+
+export function syncFont(ctx, weight, size, family) {
+  if (CTX_GUARD.ctx !== ctx) {
+    CTX_GUARD.ctx = ctx;
+    invalidateCtxGuard();
+  }
+  const cacheKey = `${weight}|${size}|${family}`;
+  let fontStr = FONT_STR_CACHE.get(cacheKey);
+  if (!fontStr) {
+    fontStr = `${weight} ${size}px ${family}`;
+    if (FONT_STR_CACHE.size >= MAX_FONT_STR_CACHE) {
+      FONT_STR_CACHE.clear();
+    }
+    FONT_STR_CACHE.set(cacheKey, fontStr);
+  }
+  if (CTX_GUARD.font !== fontStr) {
+    CTX_GUARD.font = fontStr;
+    ctx.font = fontStr;
+  }
+}
+
+export function syncTextAlign(ctx, align) {
+  if (CTX_GUARD.ctx !== ctx) {
+    CTX_GUARD.ctx = ctx;
+    invalidateCtxGuard();
+  }
+  if (CTX_GUARD.textAlign !== align) {
+    CTX_GUARD.textAlign = align;
+    ctx.textAlign = align;
+  }
+}
+
+export function syncTextBaseline(ctx, baseline) {
+  if (CTX_GUARD.ctx !== ctx) {
+    CTX_GUARD.ctx = ctx;
+    invalidateCtxGuard();
+  }
+  if (CTX_GUARD.textBaseline !== baseline) {
+    CTX_GUARD.textBaseline = baseline;
+    ctx.textBaseline = baseline;
+  }
+}
+
+export function syncLineStyle(ctx, lineWidth, lineJoin) {
+  if (CTX_GUARD.ctx !== ctx) {
+    CTX_GUARD.ctx = ctx;
+    invalidateCtxGuard();
+  }
+  if (CTX_GUARD.lineWidth !== lineWidth) {
+    CTX_GUARD.lineWidth = lineWidth;
+    ctx.lineWidth = lineWidth;
+  }
+  if (CTX_GUARD.lineJoin !== lineJoin) {
+    CTX_GUARD.lineJoin = lineJoin;
+    ctx.lineJoin = lineJoin;
+  }
+}
+
+// 图集就绪或内存告警时释放程序化精灵编译缓存，降低常驻内存占用
+export function clearCompiledSpriteCache() {
+  const count = COMPILED_CACHE.size;
+  COMPILED_CACHE.clear();
+  FONT_STR_CACHE.clear();
+  return count;
+}
+
+export function getCompiledSpriteCacheSize() {
+  return COMPILED_CACHE.size;
+}
+
 function compileGrid(key, rows) {
   if (COMPILED_CACHE.has(key)) return COMPILED_CACHE.get(key);
   const h = rows.length;
@@ -1548,10 +1697,832 @@ const SPRITE_GRIDS = {
     '...kkkkkkkkkk...',
     '................',
   ],
+  // 19. v2.7 新增第 5 菜系「关东煮·深夜料理」4 道料理 + 3 枚功能微图标（16×16 兜底）
+  // 暖锅关东煮（铜格暖锅 + 清亮高汤 + 白萝卜 + 魔芋三角 + 金黄竹轮 + 鱼丸串 + 蒸汽）
+  dish_oden: [
+    '...w...w...w....',
+    '..w....w....w...',
+    '....kk...kk.....',
+    '..kkkkkkkkkkkk..',
+    '.kAAyyWWyyDDyAAk',
+    '.kAyyWggWygDDyAk',
+    '.kAyAAyyAAyDDyAk',
+    '.kAyAaaAayggyyAk',
+    '.kAyyyyyyyyyyyAk',
+    '.kAAAAAAAAAAAAAk',
+    '.kAuuAAuuAAuuAAk',
+    '.kAmmAAmmAAmmAAk',
+    '..kMMMMMMMMMMMk.',
+    '...kkkkkkkkkkk..',
+    '................',
+    '................',
+  ],
+  // 爆汁玉子烧（深色像素陶盘 + 厚切层叠金黄玉子烧 + 焦糖照烧汁 + 葱花萝卜泥）
+  dish_tamago: [
+    '................',
+    '.....kkkkkk.....',
+    '...kkyyWWyykk...',
+    '..kyyWWyyyyYYk..',
+    '.kyyAAyyyyAAyyk.',
+    '.kYYyyWWWWyyYYk.',
+    '.kyyAAeeWWAAyyk.',
+    '.kYYyyyyyyyyYYk.',
+    '.kDDYYYYYYYYDDk.',
+    'kDDDyyyyyyyyDDDk',
+    'kDDddddddddddDDk',
+    '.kDDDDDDDDDDDDk.',
+    '..kDDDDDDDDDDk..',
+    '...kkkkkkkkkk...',
+    '................',
+    '................',
+  ],
+  // 酥炸天妇罗（金黄酥脆炸虾 + 青紫苏叶 + 红椒 + 酱汁小碟）
+  dish_tempura: [
+    '................',
+    '....kk....kkk...',
+    '...krrk..kyeek..',
+    '..krrWWkkyeEEek.',
+    '..kkyyWWyeEeeek.',
+    '.kkyyWWyykkeeek.',
+    '.kyyAAyyWWykkKk.',
+    '.kYYyyAAyyWWyk..',
+    '..kYYYYyyAAyyk..',
+    '..kDDDDYYYYDDk..',
+    '.kDDggggggggDDk.',
+    '.kDDgHHgggggDDk.',
+    '..kDDDDDDDDDDk..',
+    '...kkkkkkkkkk...',
+    '................',
+    '................',
+  ],
+  // 寿喜肥牛锅（黑铸铁热锅 + 滚烫牛肉片 + 嫩豆腐 + 香菇 + 白菜 + 金黄生蛋黄）
+  dish_sukiyaki: [
+    '...w...w...w....',
+    '....w....w......',
+    '..kkkkkkkkkkkk..',
+    '.kDDhhrWWeehhDDk',
+    'kDDkhhWyyWehhkDD',
+    '.kkkhAAyyAAehkk.',
+    '..kDhhAAAAhWWDDk',
+    '..kDhhhrrhhWWDk.',
+    '..kDheehhhheeDk.',
+    '..kDDDDDDDDDDDk.',
+    '...kDDdddddDDk..',
+    '...kDDraayRDDk..',
+    '....kkkkkkkkk...',
+    '................',
+    '................',
+    '................',
+  ],
+  // 关东煮暖锅灶具态（灶台冒泡铜格关东煮暖锅）
+  fx_oden_pot: [
+    '...w..w...w.....',
+    '....w...w.......',
+    '..kkkkkkkkkkkk..',
+    '.kAAkWWkkDDkAAk.',
+    '.kAykggkgyykAAk.',
+    '.kAykWWkgaakAAk.',
+    '.kAAkkkkkkkkAAk.',
+    '.kAuAAuAAuAAuAk.',
+    '.kAmAAmAAmAAmAk.',
+    '.kAAAAAAAAAAAAk.',
+    '..kMMrrrrrrMMk..',
+    '..kMMraayaaMMk..',
+    '...kkkkkkkkkk...',
+    '................',
+    '................',
+    '................',
+  ],
+  // 美食探店官徽章（复古像素相机 + 金星徽章）
+  fx_critic: [
+    '.....kkkkkk.....',
+    '....kyyWWyyk....',
+    '..kkkYYYYYYkkk..',
+    '.kDDddddddddDDk.',
+    '.kDddkkkkkkddDk.',
+    '.kDdkbbWWbbkdDk.',
+    '.kDdkbBbbBbkdDk.',
+    '.kDdkbbbbbbkdDk.',
+    '.kDddkkkkkkddDk.',
+    '.kDDDDDDDDDDDDk.',
+    '..kkkkyyyykkkk..',
+    '.....kyWWyk.....',
+    '....kyyWWyyk....',
+    '.....kYYYYk.....',
+    '......kkkk......',
+    '................',
+  ],
+  // 更新公告图标（暖金色像素公告卷轴/铃铛）
+  fx_notice: [
+    '................',
+    '...kkkkkkkkkk...',
+    '..kyyWWyyyyYYk..',
+    '..kyykkkkkkYYk..',
+    '..kwwWWWWWWwwk..',
+    '..kwDDwwwwDDwk..',
+    '..kwwWWWWWWwwk..',
+    '..kwDDDDDDDDwk..',
+    '..kwwWWWWWWwwk..',
+    '..kwDDDDDDwwwk..',
+    '..kwwWWWWWWwwk..',
+    '..kyykkkkkkYYk..',
+    '..kyyyyyyyyYYk..',
+    '...kkkkkkkkkk...',
+    '................',
+    '................',
+  ],
+  // 20. v3.0 新增 22 枚像素精灵程序化兜底（与 197 精灵图集键名 100% 对齐！）
+  // 避风塘炒蟹（金黄蒜酥炸蟹 + 红椒 + 葱花）
+  dish_crab: [
+    '..kk........kk..',
+    '.krrk......krrk.',
+    '.kRrkk.kk.kkRrk.',
+    '..krrkrrrrkrrk..',
+    '.krrryyWWyyrrrk.',
+    '.kRryWyyyyWyRrk.',
+    'kRryyyeeyyeyyRrk',
+    '.kRryyyyyyyyRrk.',
+    '..krrraaaarrrk..',
+    '.krrkRRRRRRkrrk.',
+    '.kRk.kRRRRk.kRk.',
+    '.kDDk.kkkk.kDDk.',
+    '..kDDddddddDDk..',
+    '...kDDDDDDDDk...',
+    '....kkkkkkkk....',
+    '................',
+  ],
+  // 鲜肉小馄饨（青瓷暖碗 + 晶莹薄皮馄饨 + 紫菜蛋丝葱花）
+  dish_wonton: [
+    '....w...w..w....',
+    '...w....w.......',
+    '..kkkkkkkkkkkk..',
+    '.kbbWWyyeeWWbbk.',
+    '.kbWWccWWccWWbk.',
+    '.kbWccWDDWccWbk.',
+    '.kbWyyWWeeWWybk.',
+    '.kbbWWWWWWWWbbk.',
+    '.kbbBBbbbbBBbbk.',
+    '.kBBbbWWWWbbBBk.',
+    '..kBBbbbbbbBBk..',
+    '...kBBBBBBBBk...',
+    '....kbbbbbbk....',
+    '.....kkkkkk.....',
+    '................',
+    '................',
+  ],
+  // 焦糖鳗鱼卷（炙烤亮泽鳗鱼紫菜卷切段 + 金黄照烧酱）
+  dish_eel_roll: [
+    '................',
+    '................',
+    '..kkkkkkkkkkkk..',
+    '.kmmuuuuuuuummk.',
+    '.kmkDDkDDkDDkmk.',
+    '.kmkAAkAAkAAkmk.',
+    '.kmkaWkaWkaWkmk.',
+    '.kmkWWkWWkWWkmk.',
+    '.kmkWykWykWykmk.',
+    '.kmkDDkDDkDDkmk.',
+    '.kmmuuueeuuumMk.',
+    '.kMMMMMMMMMMMMk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+    '................',
+  ],
+  // 黑松露豚骨面（乳白浓汤拉面 + 叉烧溏心蛋 + 深金黑松露片）
+  dish_truffle_ramen: [
+    '....w..w..w.....',
+    '...w....w..w....',
+    '..kkkkkkkkkkkk..',
+    '.kDDccWWWWccDDk.',
+    '.kDcWDDyyDDWcDk.',
+    '.kDcWDDaaDeWcDk.',
+    '.kDcWrrWWDDWcDk.',
+    '.kDccWWWWWWccDk.',
+    '.kDDyyyyyyyyDDk.',
+    '.kDDDDDDDDDDDDk.',
+    '..kDDyDDDDyDDk..',
+    '...kDDDDDDDDk...',
+    '....kddddddk....',
+    '.....kkkkkk.....',
+    '................',
+    '................',
+  ],
+  // 普通渔船木货箱
+  crate_wood: [
+    '................',
+    '..kkkkkkkkkkkk..',
+    '.kmmuuuuuuuummk.',
+    '.kmuMMMMMMMMumk.',
+    '.kmumuuuuuumumk.',
+    '.kmumukmmkumumk.',
+    '.kmummkWWkmmumk.',
+    '.kmumukmmkumumk.',
+    '.kmumuuuuuumumk.',
+    '.kmuMMMMMMMMumk.',
+    '.kmmuuuuuuuummk.',
+    '.kMMMMMMMMMMMMk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+    '................',
+  ],
+  // 远洋蓝白冷链箱
+  crate_cold: [
+    '................',
+    '..kkkkkkkkkkkk..',
+    '.kWWbbbbbbbbWWk.',
+    '.kWbBBBBBBBBbWk.',
+    '.kWbbWWbbWWbbWk.',
+    '.kWbbbWWWWbbbWk.',
+    '.kWbbWWbbWWbbWk.',
+    '.kWbbbbWWbbbbWk.',
+    '.kWbBBBBBBBBbWk.',
+    '.kWWbbbbbbbbWWk.',
+    '.kBBBBBBBBBBBBk.',
+    '.kggBBBBBBBBggk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+    '................',
+  ],
+  // 午夜金边珍品箱
+  crate_gold: [
+    '.....kkkkkk.....',
+    '....kyyWWyyk....',
+    '..kkyyyyyyyykk..',
+    '.kyyRRrrrrRRyyk.',
+    '.kyRrrWWWWrrRyk.',
+    '.kyRrWWyyWWrRyk.',
+    '.kyyyyyWWyyyyyk.',
+    '.kyRrrWWWWrrRyk.',
+    '.kyRrrrrrrrrRyk.',
+    '.kYYRRrrrrRRYYk.',
+    '.kYYYYYYYYYYYYk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  // 传说金星徽章
+  fx_trophy_gold: [
+    '.......kk.......',
+    '......kWWk......',
+    '.....kyWWyk.....',
+    '.kkkkyyWWyykkkk.',
+    'kyyyWWWWWWWWyyyk',
+    '.kYYyWWWWWWyYYk.',
+    '..kYyyWWWWyyYk..',
+    '...kyyyyyyyyk...',
+    '..kyyykYYkyyyk..',
+    '..kyyk.kk.kyyk..',
+    '..kkk.kyyk.kkk..',
+    '....kkyyyykk....',
+    '...kyyWWWWyyk...',
+    '...kYYYYYYYYk...',
+    '...kkkkkkkkkk...',
+    '................',
+  ],
+  // 牛皮纸外卖闪送打包袋
+  fx_takeout: [
+    '.....kkkkkk.....',
+    '....kmuuuukk....',
+    '....km....km....',
+    '..kkkkkkkkkkkk..',
+    '.kccuuuuuuuucck.',
+    '.kcuuuuuuuuuuck.',
+    '.kcuuukrrkuuuuk.',
+    '.kcuukrrrrkuuuk.',
+    '.kcuuukrrkuuuuk.',
+    '.kcuuuuuuuuuuck.',
+    '.kcuuummmmuuuck.',
+    '.kccmmmmmmmmcck.',
+    '.kmmmmmmmmmmmmk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+  ],
+  // 铜色手摇吆喝铃
+  fx_handbell: [
+    '.......kk.......',
+    '......kmmk......',
+    '.....kmuumk.....',
+    '.....kmmmmk.....',
+    '....kkkkkkkk....',
+    '...kaaaWWaaak...',
+    '..kaaaWWaaaaAk..',
+    '..kaaaaaaaaaAk..',
+    '.kaaaaaaaaaaaAk.',
+    '.kAAAAyyyyAAAAk.',
+    '.kkkkkkkkkkkkkk.',
+    '......kyyk......',
+    '.......kk.......',
+    '................',
+    '................',
+    '................',
+  ],
+  // 檐下灯饰：港风青粉霓虹灯管
+  decor_lantern_neon: [
+    '................',
+    '..kkkkkkkkkkkk..',
+    '.kbbWWWWWWWWbbk.',
+    '.kbbBbbbbbbBbbk.',
+    '..kkkkkkkkkkkk..',
+    '.....k....k.....',
+    '..kkkkkkkkkkkk..',
+    '.kppWWWWWWWWppk.',
+    '.kppprrrrrrpppk.',
+    '..kkkkkkkkkkkk..',
+    '.....k....k.....',
+    '....kbb..ppk....',
+    '.....kk..kk.....',
+    '................',
+    '................',
+    '................',
+  ],
+  // 檐下灯饰：和风樱花提灯
+  decor_lantern_sakura: [
+    '.......kk.......',
+    '.....kkkkkk.....',
+    '....kDDDDDDk....',
+    '...kppWWWWppk...',
+    '..kppWWppWWppk..',
+    '..kpWWppppWWpk..',
+    '..kppppWWppppk..',
+    '..kppWWppWWppk..',
+    '...kpppWWpppk...',
+    '....kDDDDDDk....',
+    '.....kkkkkk.....',
+    '......kppk......',
+    '......kppk......',
+    '.......kk.......',
+    '................',
+    '................',
+  ],
+  // 檐下灯饰：靛金星月串灯
+  decor_lantern_star: [
+    'kkkkkkkkkkkkkkkk',
+    '..k....k....k...',
+    '.kyk..kyyk..kyk.',
+    'kyWyk.kWWk.kyWyk',
+    '.kyk..kyyk..kyk.',
+    '..k....kk....k..',
+    '.....kkyykk.....',
+    '....kyyWWyk.....',
+    '....kyyWWk......',
+    '....kyyWWyk.....',
+    '.....kkyykk.....',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  // 檐下灯饰：招财红绳金铃
+  decor_lantern_bell: [
+    '.......kk.......',
+    '......krrk......',
+    '.....krrrrk.....',
+    '....krrWWrrk....',
+    '.....krrrrk.....',
+    '....kkyyyykk....',
+    '...kyyWWWWyyk...',
+    '..kyyWWyyyyYYk..',
+    '..kyyyykkYYYYk..',
+    '..kyyykkkkYYYk..',
+    '...kYYYYYYYYk...',
+    '....kkkkkkkk....',
+    '......krrk......',
+    '.....kr..rk.....',
+    '.....kk..kk.....',
+    '................',
+  ],
+  // 镇店摆件：举爪招财猫
+  decor_maneki: [
+    '...kk......kk...',
+    '..kWWk....kWWk..',
+    '.kWppWkkkkWppWk.',
+    '.kWWWWWWWWWWWWk.',
+    '.kWWkkWWWWkkWWk.',
+    '.kWWppWWWWppWWk.',
+    '..kWWWWkkWWWWk..',
+    '..krrrrrrrrrrk..',
+    '.kWWrrryyrrrWWk.',
+    '.kWWkWWyyWWkWWk.',
+    '.kWWkWWWWWWkWWk.',
+    '..kWWWWWWWWWWk..',
+    '..kWWggggggWWk..',
+    '...kkkkkkkkkk...',
+    '................',
+    '................',
+  ],
+  // 镇店摆件：玻璃像素锦鲤缸
+  decor_koi: [
+    '................',
+    '..kkkkkkkkkkkk..',
+    '.kWWbbbbbbbbWWk.',
+    '.kWbBBBBBBBBbWk.',
+    '.kWbbbrrWWbbbWk.',
+    '.kWbbrrWWrrbbWk.',
+    '.kWbbbaayybbbWk.',
+    '.kWbbbeebbbbbWk.',
+    '.kWbbbeEebbebWk.',
+    '.kWbBBBBBBBBbWk.',
+    '.kWWbbbbbbbbWWk.',
+    '.kmmmmmmmmmmmmk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+    '................',
+  ],
+  // 镇店摆件：复古橙木收音机
+  decor_radio: [
+    '............kk..',
+    '...........kdk..',
+    '..........kdk...',
+    '..kkkkkkkkkkkk..',
+    '.kaaaauuuuaaaak.',
+    '.kaDDWWbbWWDDak.',
+    '.kaDDbbbbbbDDak.',
+    '.kaaaauuuuaaaak.',
+    '.kaDDgDDgDDyYak.',
+    '.kaDDgDDgDDyYak.',
+    '.kaDDgDDgDDaaak.',
+    '.kAAAAAAAAAAAAk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+    '................',
+  ],
+  // 镇店摆件：发光烤串霓虹小灯箱
+  decor_sign_bbq: [
+    '................',
+    '.kkkkkkkkkkkkkk.',
+    '.krrWWWWWWWWrrk.',
+    '.krDDDDDDDDDDrk.',
+    '.krDyyDaaDyyDrk.',
+    '.krDyWDaaDyWDrk.',
+    '.krDyyDrrDyyDrk.',
+    '.krDDDDDDDDDDrk.',
+    '.krrWWWWWWWWrrk.',
+    '.kkkkkkkkkkkkkk.',
+    '.....kDDDDk.....',
+    '....kDDDDDDk....',
+    '....kkkkkkkk....',
+    '................',
+    '................',
+    '................',
+  ],
+  // 镇店摆件：VIP 橘猫打盹暖垫
+  decor_pet_bed: [
+    '................',
+    '................',
+    '....kk....kk....',
+    '...kook..kook...',
+    '...koookkoook...',
+    '..koooooooooOk..',
+    '..koOkkoOkkOOk..',
+    '..koooocccooOk..',
+    '.krrkoccccoOrrk.',
+    '.krraaaaaaaarrk.',
+    '.kRRraaaaaarRRk.',
+    '.kRRRRRRRRRRRRk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+    '................',
+  ],
+  // 顶栏独立功能图标：暖金像素设置齿轮
+  fx_settings: [
+    '......kkkk......',
+    '.....kyWWyk.....',
+    '..kkkkyyyykKkk..',
+    '.kyWWyyyyyyYYyk.',
+    '.kyyyyykkyyyyYk.',
+    'kkyyyyk..kyyyYkk',
+    'kyWWyk....kyYYyk',
+    'kyWWyk....kyYYyk',
+    'kkyyyyk..kyyyYkk',
+    '.kyyyyykkyyyyYk.',
+    '.kYYyyyyyyyyYYk.',
+    '..kkkkYYYYkkkk..',
+    '.....kYYYYk.....',
+    '......kkkk......',
+    '................',
+    '................',
+  ],
+  // 拍店面晒图模式：复古像素相机
+  fx_camera: [
+    '................',
+    '.....kkkkkk.....',
+    '....kddWWddk....',
+    '.kkkkkkkkkkkkkk.',
+    '.kDDddddddddDDk.',
+    '.kDddkkkkkkdyDk.',
+    '.kDdkbbWWbbkdDk.',
+    '.kDdkbBWWBbkdDk.',
+    '.kDdkbbbbbbkdDk.',
+    '.kDddkkkkkkddDk.',
+    '.kDDDDDDDDDDDDk.',
+    '.kmmmmmmmmmmmmk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+    '................',
+  ],
+  // 全服夜市荣誉榜：金色排档口碑奖杯
+  fx_rank: [
+    '......kkkk......',
+    '.....kyWWyk.....',
+    '..kkkkyyyykkkk..',
+    '.kykkyyWWyykkyk.',
+    '.kykkyyyyyYkkyk.',
+    '..kk.kyyyYk.kk..',
+    '.....kYYYYk.....',
+    '......kYYk......',
+    '...kkkkyykkkk...',
+    '..krrWWWWWWrrk..',
+    '..krrryyyyrrrk..',
+    '..kRRRRRRRRRRk..',
+    '...kkkkkkkkkk...',
+    '................',
+    '................',
+    '................',
+  ],
+  // ==================== v4.0 终极版 14 枚独占精灵程序化兜底绘制 ====================
+  // 1. 桂花酸梅汤（晶莹冰镇青瓷碗 + 琥珀深红酸梅汤 + 金黄桂花与冰块）
+  drink_plum: [
+    '................',
+    '....kk....kk....',
+    '...kyyk..kWWk...',
+    '..kkkkkkkkkkkk..',
+    '.kbbRrrrrrrRbbk.',
+    '.kbrryyrrWWrbbk.',
+    '.kbRrRrrrrRRbbk.',
+    '.kbbRRRRRRRRbbk.',
+    '..kbbBBbbBBbbk..',
+    '..kBbbbbbbbbBk..',
+    '...kBBBBBBBBk...',
+    '....kBBBBBBk....',
+    '....kkkkkkkk....',
+    '................',
+    '................',
+    '................',
+  ],
+  // 2. 温热清酒壶（青瓷温酒德利壶 + 暖白小酒盅 + 热汽）
+  drink_sake: [
+    '.....kW..kW.....',
+    '....kW....kW....',
+    '....kkkkkkkk....',
+    '.....kbbbbk.....',
+    '.....kBWWBk.....',
+    '....kbbWWbbk....',
+    '...kbbbWWbbbk...',
+    '...kbbbbbbbbk...',
+    '...kBBbbbbBBk...',
+    '...kBBbbbbBBk.kk',
+    '....kBBBBBBk.kWk',
+    '....kBBBBBBkkWWk',
+    '.....kkkkkkkWWWk',
+    '............kkkk',
+    '................',
+    '................',
+  ],
+  // 3. 第一幕 BOSS 勋章：海港食神金冠
+  boss_god: [
+    '................',
+    '..kk...kk...kk..',
+    '.kyyk.kyyk.kyyk.',
+    '.kyWykkyWykyWyk.',
+    '.kyyyyyyyyyyyyk.',
+    '..kyyrryyrryyk..',
+    '..kyyyyyyyyyyk..',
+    '..kYYYYYYYYYYk..',
+    '...krrWWWWrrk...',
+    '..krrrryyrrrrk..',
+    '..kRRryWWyrRRk..',
+    '...kRRyyyyRRk...',
+    '....kRRRRRRk....',
+    '.....kkkkkk.....',
+    '................',
+    '................',
+  ],
+  // 4. 第二幕 BOSS 勋章：霓虹啤酒节彩旗
+  boss_fest: [
+    '................',
+    '.kkkkkkkkkkkkkk.',
+    '.kppkbbkyykppkk.',
+    '.kppkbbkyykppkk.',
+    '..kk.kk.kk.kk...',
+    '....kkkkkkkk....',
+    '...kWWyyyyWWk...',
+    '...kWyyyyyyWkk..',
+    '...kyyWWWWyykWk.',
+    '...kyyyyyyyykWk.',
+    '...kYYyyyyYYkk..',
+    '...kYYYYYYYYk...',
+    '....kkkkkkkk....',
+    '................',
+    '................',
+    '................',
+  ],
+  // 5. 第三幕 BOSS 勋章：水乡暴雨雷灯
+  boss_storm: [
+    '......kkkk......',
+    '....kkbbbbkk....',
+    '...kbbWWWWbbk...',
+    '..kbbbbyybbbbk..',
+    '..kbbbyWyybbbk..',
+    '..kBBbyyWWBBBk..',
+    '...kBBbyyBBBk...',
+    '....kkbyyBkk....',
+    '.....kbyyk......',
+    '....kbbWWbbk....',
+    '...kBbbbbbbBk...',
+    '...kBBBBBBBBk...',
+    '....kkkkkkkk....',
+    '................',
+    '................',
+    '................',
+  ],
+  // 6. 终幕 BOSS 勋章：云端巅峰三星金章
+  boss_star: [
+    '.......kk.......',
+    '......kyyk......',
+    '..kk..kyyk..kk..',
+    '.kyykkyWWykkyyk.',
+    '.kyyyyyWWyyyyyk.',
+    '..kkyyyyyyyykk..',
+    '....kyyWWyyk....',
+    '...kyyWWWWyyk...',
+    '...kyyyyyyyyk...',
+    '..kYYyykkyyYYk..',
+    '..kYYyk..kyYYk..',
+    '..kkkk....kkkk..',
+    '....krrrrrrk....',
+    '....kRRRRRRk....',
+    '.....kkkkkk.....',
+    '................',
+  ],
+  // 7. 研发叠层：秘制红油辣椒圈
+  lab_oil_red: [
+    '................',
+    '................',
+    '...kk......kk...',
+    '..krrk....krrk..',
+    '..krWk....krWk..',
+    '...kk..kk..kk...',
+    '......krrk......',
+    '..kk..krWk..kk..',
+    '.krrk..kk..krrk.',
+    '.kRRk......kRRk.',
+    '..kk...kk...kk..',
+    '......krrk......',
+    '.......kk.......',
+    '................',
+    '................',
+    '................',
+  ],
+  // 8. 研发叠层：黑松露切片与金箔星点
+  lab_truffle: [
+    '................',
+    '......kyk.......',
+    '....kkkWkkk.....',
+    '...kDDdDDdDk....',
+    '...kDdDDdDDk.ky.',
+    '....kDDDDDk.....',
+    '..ky.kkkkk......',
+    '.......kkk......',
+    '......kDDDk.....',
+    '.....kDdDDdk....',
+    '......kDDDk..ky.',
+    '.......kkk......',
+    '....ky..........',
+    '................',
+    '................',
+    '................',
+  ],
+  // 9. 研发叠层：熔岩金黄芝士瀑布
+  lab_cheese: [
+    '................',
+    '................',
+    '....kkkkkkkk....',
+    '...kyyWWWWyyk...',
+    '..kyyyyyyyyyyk..',
+    '..kyyYYyyYYyyk..',
+    '..kkykkyykkykk..',
+    '....k..yy..k....',
+    '.......yy.......',
+    '.......YY.......',
+    '.......kk.......',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  // 10. 研发叠层：晶莹溏心温泉蛋
+  lab_egg: [
+    '................',
+    '................',
+    '.....kkkkkk.....',
+    '...kkWWWWWWkk...',
+    '..kWWyyyyyyWWk..',
+    '..kWyyWWaayyWk..',
+    '..kWyyyaaaayWk..',
+    '..kWWyaaaayWWk..',
+    '...kkWWyyWWkk...',
+    '.....kkkkkk.....',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  // 11. 研发叠层：金黄蒜酥与葱花
+  lab_garlic: [
+    '................',
+    '................',
+    '....kk....kk....',
+    '...kyyk..keek...',
+    '....kk....kk....',
+    '..kk....kk......',
+    '.keek..kyyk..kk.',
+    '..kk....kk..keek',
+    '.....kk......kk.',
+    '....kyyk..kk....',
+    '.....kk..kyyk...',
+    '..........kk....',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  // 12. 动态微图：暖金四角星芒
+  fx_sparkle: [
+    '.......yy.......',
+    '.......yW.......',
+    '......kyWk......',
+    '......kyWk......',
+    '....kkyWWykk....',
+    '..kkyyWWWWyykk..',
+    'yyyyWWWWWWWWyyyy',
+    'yWWWWWWWWWWWWWWy',
+    '..kkyyWWWWyykk..',
+    '....kkyWWykk....',
+    '......kyWk......',
+    '......kyWk......',
+    '.......yW.......',
+    '.......yy.......',
+    '................',
+    '................',
+  ],
+  // 13. 动态微图：粉白夜樱花瓣
+  fx_petal: [
+    '................',
+    '......kkkk......',
+    '....kkppWWkk....',
+    '...kpppWWWWpk...',
+    '..kppppWWWWppk..',
+    '..kpppWWpppppkk.',
+    '...kpppppppppk..',
+    '....kpppppppk...',
+    '.....kkppkkk....',
+    '.......kk.......',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  // 14. 动态微图：暖绿萤火光核
+  fx_firefly: [
+    '................',
+    '................',
+    '.....eeee.......',
+    '....eeyyyee.....',
+    '...eeyWWWye.....',
+    '...eyWWWWye.....',
+    '...eyWWWWye.....',
+    '...eeyWWWye.....',
+    '....eeyyyee.....',
+    '.....eeee.......',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
 };
 
-// 修复 prop_grill 中误写大写 K -> 小写 k
+// 修复网格中误写大写 K -> 小写 k
 SPRITE_GRIDS.prop_grill = SPRITE_GRIDS.prop_grill.map((row) => row.replace(/K/g, 'k'));
+SPRITE_GRIDS.dish_tempura = SPRITE_GRIDS.dish_tempura.map((row) => row.replace(/K/g, 'k'));
+SPRITE_GRIDS.fx_settings = SPRITE_GRIDS.fx_settings.map((row) => row.replace(/K/g, 'k'));
 
 // 统一精灵绘制入口：优先走高精 pixel-atlas.png（含 _happy / _angry 变体），未加载时无缝兜底到程序化像素精灵
 export function drawSprite(ctx, key, destX, destY, dw, dh, assets, opts) {
@@ -1579,8 +2550,30 @@ export function drawSprite(ctx, key, destX, destY, dw, dh, assets, opts) {
     atlas.complete !== false
   );
 
+  // 零 save/restore 高速路径：未翻转且图集就绪时直接 drawImage，大幅减少手机端原生栈开销
+  if (atlasReady && !flipX) {
+    if (CTX_GUARD.ctx !== ctx || CTX_GUARD.imageSmoothingEnabled !== false) {
+      ctx.imageSmoothingEnabled = false;
+      if (CTX_GUARD.ctx === ctx) CTX_GUARD.imageSmoothingEnabled = false;
+    }
+    ctx.drawImage(
+      atlas,
+      spriteRect.x,
+      spriteRect.y,
+      spriteRect.w,
+      spriteRect.h,
+      rx,
+      ry,
+      rw,
+      rh
+    );
+    return true;
+  }
+
   ctx.save();
-  ctx.imageSmoothingEnabled = false;
+  if (CTX_GUARD.ctx !== ctx || CTX_GUARD.imageSmoothingEnabled !== false) {
+    ctx.imageSmoothingEnabled = false;
+  }
 
   if (flipX) {
     ctx.translate(rx + rw, ry);
@@ -1600,20 +2593,6 @@ export function drawSprite(ctx, key, destX, destY, dw, dh, assets, opts) {
       ctx.restore();
       return true;
     }
-  } else if (atlasReady) {
-    ctx.drawImage(
-      atlas,
-      spriteRect.x,
-      spriteRect.y,
-      spriteRect.w,
-      spriteRect.h,
-      rx,
-      ry,
-      rw,
-      rh
-    );
-    ctx.restore();
-    return true;
   }
 
   // 程序化像素网格兜底（0ms 首帧即刻出画）
@@ -1666,67 +2645,268 @@ export function drawSprite(ctx, key, destX, destY, dw, dh, assets, opts) {
   }
 
   ctx.restore();
+  invalidateCtxGuard();
   return false;
 }
 
-// 像素风阶梯倒角面板（100% Canvas 2D 兼容，无需 roundRect，呈星露谷/死亡细胞锐利像素质感）
+// 统一复合菜品绘制入口：自动叠加「深夜料理研发台」的 lab_* 像素顶饰图层！
+export function drawCompositeDish(ctx, dishOrKey, destX, destY, dw, dh, assets, opts) {
+  if (!dishOrKey) return false;
+  if (typeof dishOrKey === 'string') {
+    return drawSprite(ctx, dishOrKey, destX, destY, dw, dh, assets, opts);
+  }
+  const baseKey = dishOrKey.spriteKey || 'dish_skewer';
+  const res = drawSprite(ctx, baseKey, destX, destY, dw, dh, assets, opts);
+  const overlays = Array.isArray(dishOrKey.overlayKeys) && dishOrKey.overlayKeys.length > 0
+    ? dishOrKey.overlayKeys
+    : dishOrKey.overlaySpriteKey
+    ? [dishOrKey.overlaySpriteKey]
+    : null;
+  if (overlays) {
+    for (let i = 0; i < overlays.length; i++) {
+      if (overlays[i]) {
+        drawSprite(ctx, overlays[i], destX, destY, dw, dh, assets, opts);
+      }
+    }
+  }
+  return res;
+}
+
+// 简洁 3 层像素椭圆/胶囊接触阴影（纯 fillRect 零开销，赋予角色/员工/摆件/出锅菜品真实接地感）
+export function drawContactShadow(ctx, cx, bottomY, width, height) {
+  const w = Math.max(8, Math.round(width));
+  const h = Math.max(3, Math.round(height || 5));
+  const rx = Math.round(cx - w * 0.5);
+  const ry = Math.round(bottomY - h * 0.5);
+  const stepX = Math.max(2, Math.round(w * 0.14));
+
+  // 外层柔和边（略窄顶底形成像素椭圆轮廓）
+  syncFillStyle(ctx, 'rgba(18, 9, 15, 0.24)');
+  ctx.fillRect(rx + stepX, ry - 1, Math.max(4, w - stepX * 2), h + 2);
+  // 中层实心胶囊体
+  syncFillStyle(ctx, 'rgba(18, 9, 15, 0.42)');
+  ctx.fillRect(rx, ry, w, h);
+  // 中心接地深核
+  const coreW = Math.max(4, Math.round(w * 0.58));
+  const coreH = Math.max(1, h - 2);
+  syncFillStyle(ctx, 'rgba(14, 6, 12, 0.56)');
+  ctx.fillRect(Math.round(cx - coreW * 0.5), ry + Math.floor((h - coreH) * 0.5), coreW, coreH);
+}
+
+// Hi-Bit 3 阶像素浮雕卡片 & 漆木/黄铜边框体系（100% 纯 fillRect，零 roundRect/渐变/shadowBlur！）
 export function drawPixelPanel(ctx, x, y, w, h, opts) {
+  const pressed = Boolean(opts && opts.pressed);
+  const recessed = Boolean(opts && opts.recessed);
+  const pressShift = pressed ? 2 : 0;
   const rx = Math.round(x);
-  const ry = Math.round(y);
+  const ry = Math.round(y) + pressShift;
   const rw = Math.max(4, Math.round(w));
   const rh = Math.max(4, Math.round(h));
-  const b = Math.max(2, Math.round((opts && opts.borderSize) || 2));
+  const rawB = (opts && opts.borderSize) || 2;
+  const b = Math.max(1, Math.round(rawB));
   const bg = (opts && opts.bg) || PALETTE.panelBg;
   const border = (opts && opts.border) || PALETTE.panelBorder;
   const highlight = (opts && opts.highlight) || null;
   const shadow = (opts && opts.shadow) || PALETTE.outline;
+  const isCompact = Boolean((opts && opts.compact) || rh < 24 || rw < 38);
+  const wantDrop = !recessed && (!opts || opts.dropShadow !== false);
 
-  // 外部像素阴影（右下偏移 1 阶）
-  if (!opts || opts.dropShadow !== false) {
-    ctx.fillStyle = shadow;
-    ctx.fillRect(rx + b, ry + rh, rw - b * 2, b);
-    ctx.fillRect(rx + rw, ry + b, b, rh - b * 2);
+  // 1. 外部像素厚底投影（按压下沉时投影缩减 2px，呈现真实机械按压手感！）
+  if (wantDrop) {
+    const shDepth = pressed ? 1 : isCompact ? Math.max(1, b) : Math.max(2, b + 1);
+    syncFillStyle(ctx, 'rgba(14, 7, 13, 0.58)');
+    ctx.fillRect(rx + 2, ry + rh, Math.max(2, rw - 3), shDepth);
+    ctx.fillRect(rx + rw, ry + 2, Math.max(1, shDepth - 1), Math.max(2, rh - 2));
   }
 
-  // 像素阶梯空心边框（4 条边独立绘制，确保半透明 bg 绝不被底色染成不透明实块！）
-  ctx.fillStyle = border;
-  ctx.fillRect(rx + b, ry, rw - b * 2, b); // 顶边
-  ctx.fillRect(rx + b, ry + rh - b, rw - b * 2, b); // 底边
-  ctx.fillRect(rx, ry + b, b, rh - b * 2); // 左边
-  ctx.fillRect(rx + rw - b, ry + b, b, rh - b * 2); // 右边
+  // 2. 紧凑徽章/透明外框快速路径（保留最大文字内空间）
+  if (isCompact || bg === 'transparent') {
+    const eb = Math.max(1, Math.min(b, 3));
+    syncFillStyle(ctx, border);
+    ctx.fillRect(rx + eb, ry, Math.max(1, rw - eb * 2), eb);
+    ctx.fillRect(rx + eb, ry + rh - eb, Math.max(1, rw - eb * 2), eb);
+    ctx.fillRect(rx, ry + eb, eb, Math.max(1, rh - eb * 2));
+    ctx.fillRect(rx + rw - eb, ry + eb, eb, Math.max(1, rh - eb * 2));
 
-  // 内部填充
-  if (bg && bg !== 'transparent') {
-    ctx.fillStyle = bg;
-    ctx.fillRect(rx + b, ry + b, Math.max(0, rw - b * 2), Math.max(0, rh - b * 2));
+    if (bg && bg !== 'transparent') {
+      syncFillStyle(ctx, bg);
+      ctx.fillRect(rx + eb, ry + eb, Math.max(0, rw - eb * 2), Math.max(0, rh - eb * 2));
+      if (highlight) {
+        syncFillStyle(ctx, highlight);
+        ctx.fillRect(rx + eb + 1, ry + eb, Math.max(0, rw - eb * 2 - 2), 1);
+      }
+      if (!recessed) {
+        syncFillStyle(ctx, 'rgba(18, 8, 14, 0.34)');
+        ctx.fillRect(rx + eb, ry + rh - eb - 1, Math.max(0, rw - eb * 2), 1);
+      }
+    }
+    return;
   }
 
-  // 顶部内高光
-  if (highlight) {
-    ctx.fillStyle = highlight;
-    ctx.fillRect(rx + b * 2, ry + b, Math.max(0, rw - b * 4), b);
+  // 3. 3 阶像素浮雕 / 凹陷木托盘主框（深梅紫 2px 倒角外描边 + 彩色漆木/黄铜内框 + 2px 顶高光 + 3px 厚底暗边 + 四角 2×2 像素铆钉）
+  const ob = 2; // 2px 深梅紫像素外轮廓
+  const ib = Math.max(1, Math.min(b, 3)); // 内部漆木/黄铜边厚
+  const ix = rx + ob;
+  const iy = ry + ob;
+  const iw = Math.max(2, rw - ob * 2);
+  const ih = Math.max(2, rh - ob * 2);
+
+  // 3a. 深梅紫 2px 倒角外描边（四角切出 2×2 像素倒角切口！）
+  syncFillStyle(ctx, shadow);
+  ctx.fillRect(rx + ob, ry, iw, ob); // 顶外描边
+  ctx.fillRect(rx + ob, ry + rh - ob, iw, ob); // 底外描边
+  ctx.fillRect(rx, ry + ob, ob, ih); // 左外描边
+  ctx.fillRect(rx + rw - ob, ry + ob, ob, ih); // 右外描边
+
+  // 3b. 主体底色填充
+  syncFillStyle(ctx, bg);
+  ctx.fillRect(ix, iy, iw, ih);
+
+  // 3c. 内层漆木/黄铜边框（4 边紧贴外描边内侧）
+  syncFillStyle(ctx, pressed ? '#fff4b8' : border);
+  ctx.fillRect(ix, iy, iw, ib); // 顶框
+  ctx.fillRect(ix, iy + ih - ib, iw, ib); // 底框
+  ctx.fillRect(ix, iy, ib, ih); // 左框
+  ctx.fillRect(ix + iw - ib, iy, ib, ih); // 右框
+
+  const cx0 = ix + ib;
+  const cy0 = iy + ib;
+  const cw = Math.max(0, iw - ib * 2);
+  const ch = Math.max(0, ih - ib * 2);
+
+  if (cw > 2 && ch > 2) {
+    if (recessed) {
+      // 凹陷木托盘：顶部 2px 凹槽阴影 + 左侧 1px 暗槽 + 底部 1px 微弱暖色反光沿
+      syncFillStyle(ctx, 'rgba(14, 6, 12, 0.56)');
+      ctx.fillRect(cx0, cy0, cw, 2);
+      ctx.fillRect(cx0, cy0, 1, ch);
+      syncFillStyle(ctx, 'rgba(255, 224, 172, 0.14)');
+      ctx.fillRect(cx0 + 1, cy0 + ch - 1, Math.max(0, cw - 1), 1);
+      // 凹陷四角内切暗点
+      syncFillStyle(ctx, shadow);
+      ctx.fillRect(cx0, cy0, 2, 2);
+      ctx.fillRect(cx0 + cw - 2, cy0, 2, 2);
+      ctx.fillRect(cx0, cy0 + ch - 2, 2, 2);
+      ctx.fillRect(cx0 + cw - 2, cy0 + ch - 2, 2, 2);
+    } else {
+      // 凸起浮雕卡片：顶部 2px 暖色高光边 + 左侧 1px 轻高光 + 底部 3px 深色厚底投影边
+      const topHi = pressed ? '#fff9d6' : highlight || 'rgba(255, 240, 204, 0.24)';
+      syncFillStyle(ctx, topHi);
+      ctx.fillRect(cx0 + 2, cy0, Math.max(0, cw - 4), 2);
+      syncFillStyle(ctx, 'rgba(255, 240, 204, 0.10)');
+      ctx.fillRect(cx0, cy0 + 2, 1, Math.max(0, ch - 5));
+
+      const botThick = pressed ? 1 : 3;
+      syncFillStyle(ctx, 'rgba(18, 8, 14, 0.44)');
+      ctx.fillRect(cx0, cy0 + Math.max(0, ch - botThick), cw, Math.min(botThick, ch));
+      syncFillStyle(ctx, 'rgba(18, 8, 14, 0.22)');
+      ctx.fillRect(cx0 + cw - 1, cy0 + 2, 1, Math.max(0, ch - botThick - 2));
+
+      // 四角 2×2 像素铆钉 / 倒角切口点缀（大中型交互卡/弹窗自动启用，极致主机级细节！）
+      const showRivets = opts && opts.rivets !== undefined ? Boolean(opts.rivets) : rw >= 48 && rh >= 34;
+      if (showRivets && cw >= 12 && ch >= 10) {
+        const rivetCol = pressed ? '#ffffff' : highlight || border;
+        syncFillStyle(ctx, shadow);
+        ctx.fillRect(cx0 + 1, cy0 + 1, 2, 2);
+        ctx.fillRect(cx0 + cw - 3, cy0 + 1, 2, 2);
+        ctx.fillRect(cx0 + 1, cy0 + ch - 3, 2, 2);
+        ctx.fillRect(cx0 + cw - 3, cy0 + ch - 3, 2, 2);
+        syncFillStyle(ctx, rivetCol);
+        ctx.fillRect(cx0, cy0, 2, 2);
+        ctx.fillRect(cx0 + cw - 2, cy0, 2, 2);
+        ctx.fillRect(cx0, cy0 + ch - 2, 2, 2);
+        ctx.fillRect(cx0 + cw - 2, cy0 + ch - 2, 2, 2);
+      }
+    }
   }
 }
 
-// 高精度伪像素深夜排档内景兜底背景（与 tavern-bg.png 相同的上28%夜窗+暖帘 / 中32%暖木吧台 / 下40%深木厨房分区）
-export function drawFallbackTavernBg(ctx, w, h, timeSec, layout) {
+// 4 座城市分店兜底背景配色与静态像素常量表（模块级提升，零逐帧对象分配！）
+const FALLBACK_BG_THEMES = {
+  neon: {
+    sky: ['#160c29', '#2b1445', '#471e52'],
+    wall: '#2b142c',
+    winSky: '#1b0f33',
+    horizon: '#351c54',
+    bldg: '#170c26',
+    winLight: '#ff6ec7',
+    winLightAlt: '#5ce6ff',
+    norenA: '#cc297a',
+    norenB: '#7a1c63',
+    barTop: '#6e3a54',
+    barEdge: '#401e33',
+  },
+  canal: {
+    sky: ['#0e1c2b', '#183247', '#234559'],
+    wall: '#242923',
+    winSky: '#122638',
+    horizon: '#1e3e52',
+    bldg: '#111e29',
+    winLight: '#ffd659',
+    winLightAlt: '#8ee6b0',
+    norenA: '#286e5c',
+    norenB: '#1d4d44',
+    barTop: '#6e5c3a',
+    barEdge: '#42361f',
+  },
+  skyline: {
+    sky: ['#0b1024', '#162042', '#262b54'],
+    wall: '#1f1c29',
+    winSky: '#0e1633',
+    horizon: '#1e2c52',
+    bldg: '#0d1329',
+    winLight: '#ffe078',
+    winLightAlt: '#6cd9ff',
+    norenA: '#362c54',
+    norenB: '#221c38',
+    barTop: '#4a3a3e',
+    barEdge: '#291f24',
+  },
+  harbor: {
+    sky: [PALETTE.skyTop, PALETTE.skyMid, '#31253a'],
+    wall: '#2d1917',
+    winSky: '#151c38',
+    horizon: '#232e54',
+    bldg: '#14172b',
+    winLight: '#ffbe55',
+    winLightAlt: '#ffbe55',
+    norenA: '#b82a2a',
+    norenB: '#8f1f24',
+    barTop: PALETTE.barTop,
+    barEdge: PALETTE.barEdge,
+  },
+};
+
+const FALLBACK_SKY_BANDS = [
+  [0, 0.34],
+  [0.34, 0.72],
+  [0.72, 1.0],
+];
+
+const FALLBACK_STARS = [
+  [0.12, 0.18], [0.28, 0.32], [0.46, 0.16], [0.64, 0.28],
+  [0.78, 0.15], [0.89, 0.34], [0.55, 0.42], [0.20, 0.48],
+];
+
+// 高精度伪像素深夜排档内景兜底背景（支持 4 座城市分店配色主题：harbor/neon/canal/skyline）
+export function drawFallbackTavernBg(ctx, w, h, timeSec, layout, districtId) {
   ctx.save();
-  ctx.imageSmoothingEnabled = false;
+  if (CTX_GUARD.ctx !== ctx || CTX_GUARD.imageSmoothingEnabled !== false) {
+    ctx.imageSmoothingEnabled = false;
+  }
+
+  const dist = districtId || 'harbor';
+  const theme = FALLBACK_BG_THEMES[dist] || FALLBACK_BG_THEMES.harbor;
 
   const px = Math.max(2, Math.round(Math.min(w, h) / 140));
   const barY = layout ? Math.round(layout.counterY) : Math.round(h * 0.48);
   const kitchenY = layout ? Math.round(layout.deckY) : Math.round(h * 0.62);
 
   // 1. 顶部深木屋檐与夜空背景（分阶像素色带，零逐帧 gradient 对象分配！）
-  const skyBands = [
-    [0, 0.34, PALETTE.skyTop],
-    [0.34, 0.72, PALETTE.skyMid],
-    [0.72, 1.0, '#31253a'],
-  ];
-  for (let i = 0; i < skyBands.length; i++) {
-    const y0 = Math.round(barY * skyBands[i][0]);
-    const y1 = Math.round(barY * skyBands[i][1]);
-    ctx.fillStyle = skyBands[i][2];
+  for (let i = 0; i < FALLBACK_SKY_BANDS.length; i++) {
+    const y0 = Math.round(barY * FALLBACK_SKY_BANDS[i][0]);
+    const y1 = Math.round(barY * FALLBACK_SKY_BANDS[i][1]);
+    ctx.fillStyle = theme.sky[i];
     ctx.fillRect(0, y0, w, Math.max(1, y1 - y0));
   }
 
@@ -1737,44 +2917,42 @@ export function drawFallbackTavernBg(ctx, w, h, timeSec, layout) {
   const winR = Math.round(w * 0.94);
 
   // 两侧暗木墙壁与酒架木板
-  ctx.fillStyle = '#2d1917';
+  ctx.fillStyle = theme.wall;
   ctx.fillRect(0, 0, winL, barY);
   ctx.fillRect(winR, 0, w - winR, barY);
   ctx.fillRect(0, 0, w, winTop);
   ctx.fillRect(0, winBot, w, barY - winBot);
 
-  // 窗内星夜海港剪影
-  ctx.fillStyle = '#151c38';
+  // 窗内星夜剪影
+  ctx.fillStyle = theme.winSky;
   ctx.fillRect(winL, winTop, winR - winL, winBot - winTop);
-  ctx.fillStyle = '#232e54';
+  ctx.fillStyle = theme.horizon;
   const horizonY = Math.round(winTop + (winBot - winTop) * 0.66);
   ctx.fillRect(winL, horizonY, winR - winL, winBot - horizonY);
 
-  // 远景海港屋檐与灯火剪影
-  ctx.fillStyle = '#14172b';
+  // 远景建筑与灯火剪影
+  ctx.fillStyle = theme.bldg;
   const bStep = Math.max(12, Math.round((winR - winL) / 9));
   for (let bx = winL; bx < winR; bx += bStep) {
     const idx = Math.floor((bx - winL) / bStep);
-    const bh = px * (5 + ((idx * 7) % 6));
+    const bh = px * ((dist === 'skyline' ? 8 : 5) + ((idx * 7) % (dist === 'skyline' ? 8 : 6)));
     ctx.fillRect(bx, horizonY - bh, bStep - px, bh + px * 2);
-    // 远处暖黄小窗灯
     if (idx % 2 === 0) {
-      ctx.fillStyle = '#ffbe55';
+      ctx.fillStyle = idx % 4 === 0 ? theme.winLight : theme.winLightAlt;
       ctx.fillRect(bx + px * 2, horizonY - bh + px * 2, px, px);
-      ctx.fillStyle = '#14172b';
+      if (dist === 'skyline' || dist === 'neon') {
+        ctx.fillRect(bx + px * 4, horizonY - bh + px * 4, px, px);
+      }
+      ctx.fillStyle = theme.bldg;
     }
   }
 
   // 闪烁像素星星
-  const stars = [
-    [0.12, 0.18], [0.28, 0.32], [0.46, 0.16], [0.64, 0.28],
-    [0.78, 0.15], [0.89, 0.34], [0.55, 0.42], [0.20, 0.48],
-  ];
-  for (let i = 0; i < stars.length; i++) {
+  for (let i = 0; i < FALLBACK_STARS.length; i++) {
     const twinkle = Math.sin(timeSec * 2.2 + i * 1.7) > -0.25;
     ctx.fillStyle = twinkle ? '#fff2c2' : '#7b8ec4';
-    const sx = Math.round(winL + (winR - winL) * stars[i][0]);
-    const sy = Math.round(winTop + (horizonY - winTop) * stars[i][1]);
+    const sx = Math.round(winL + (winR - winL) * FALLBACK_STARS[i][0]);
+    const sy = Math.round(winTop + (horizonY - winTop) * FALLBACK_STARS[i][1]);
     ctx.fillRect(sx, sy, px, px);
   }
 
@@ -1783,7 +2961,7 @@ export function drawFallbackTavernBg(ctx, w, h, timeSec, layout) {
   const moonY = Math.round(winTop + px * 4);
   ctx.fillStyle = '#ffe999';
   ctx.fillRect(moonX, moonY, px * 4, px * 4);
-  ctx.fillStyle = '#151c38';
+  ctx.fillStyle = theme.winSky;
   ctx.fillRect(moonX + px * 2, moonY, px * 2, px * 3);
 
   // 木格窗框
@@ -1796,7 +2974,7 @@ export function drawFallbackTavernBg(ctx, w, h, timeSec, layout) {
   ctx.fillRect(midWinX - px, winTop, px * 2, winBot - winTop);
   ctx.fillRect(winL, Math.round((winTop + winBot) * 0.5), winR - winL, px);
 
-  // 左侧门口红白条纹暖帘（排队区背景）
+  // 左侧门口暖帘（排队区背景）
   const doorL = Math.round(w * 0.03);
   const doorW = Math.max(24, winL - doorL - px * 3);
   ctx.fillStyle = '#121526';
@@ -1807,12 +2985,11 @@ export function drawFallbackTavernBg(ctx, w, h, timeSec, layout) {
   for (let i = 0; i < strips; i++) {
     const sway = Math.round(Math.sin(timeSec * 1.8 + i * 0.8) * (px * 0.5));
     const sx = doorL + i * sw;
-    ctx.fillStyle = i % 2 === 0 ? '#b82a2a' : '#8f1f24';
+    ctx.fillStyle = i % 2 === 0 ? theme.norenA : theme.norenB;
     ctx.fillRect(sx, winTop, sw - px, norenH + sway);
     ctx.fillStyle = '#f5e6c8';
     ctx.fillRect(sx + px, winTop + norenH - px * 3 + sway, Math.max(2, sw - px * 3), px);
   }
-  // 暖帘木杆
   ctx.fillStyle = PALETTE.woodLight;
   ctx.fillRect(doorL - px, winTop - px, doorW + px * 2, px * 2);
 
@@ -1829,13 +3006,12 @@ export function drawFallbackTavernBg(ctx, w, h, timeSec, layout) {
   }
 
   // 2. 中段木质吧台与出餐台底色
-  ctx.fillStyle = PALETTE.barTop;
+  ctx.fillStyle = theme.barTop;
   ctx.fillRect(0, barY, w, kitchenY - barY);
   ctx.fillStyle = PALETTE.woodHi;
   ctx.fillRect(0, barY, w, px * 2);
-  ctx.fillStyle = PALETTE.barEdge;
+  ctx.fillStyle = theme.barEdge;
   ctx.fillRect(0, barY + px * 4, w, px * 2);
-  // 吧台木纹像素点缀
   ctx.fillStyle = '#7c4829';
   for (let gx = px * 4; gx < w; gx += px * 16) {
     ctx.fillRect(gx, barY + px * 8, px * 6, px);
@@ -1853,4 +3029,5 @@ export function drawFallbackTavernBg(ctx, w, h, timeSec, layout) {
   ctx.fillRect(0, kitchenY, w, px * 2);
 
   ctx.restore();
+  invalidateCtxGuard();
 }

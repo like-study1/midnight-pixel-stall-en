@@ -1,20 +1,27 @@
 {
-  "name": "Midnight Pixel Stall",
+  "name": "Midnight Pixel Stall: Definitive Edition v4.0",
   "short_name": "Pixel Stall",
-  "description": "Zero-dependency pixel-art late-night street food simulation HTML5 game (v2.6) featuring 4 cuisines, 12 signature dishes, 8 hireable staff, Fever Mode, 12 themed days, and Endless Mode.",
+  "description": "100% offline, zero-dependency pixel-art late-night street food simulation game featuring 4 animated districts, dynamic weather, Dish Lab, 4 story exams, daily challenge, and cross-device save transfer.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#101528",
-  "theme_color": "#101528",
+  "orientation": "any",
+  "background_color": "#0e1324",
+  "theme_color": "#1c1018",
   "lang": "en",
+  "categories": ["games", "simulation"],
   "icons": [
     {
-      "src": "./assets/sprites/app-icon.png",
-      "sizes": "512x512",
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
